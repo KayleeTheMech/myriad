@@ -1,0 +1,98 @@
+# The filters service's settings (D0090). Each key is a MYRIAD_* variable without the prefix,
+# lowercase; a variable of the same name beats this file. Every value here is the built-in
+# default.
+
+# Service and storage
+
+# The filters key, the maintainer token, the filter secrets and the filters' store.
+data_dir = "data"
+# The public API: tags and the signed releases.
+bind = "0.0.0.0:29175"
+# The maintainer API, behind the bearer token in data_dir/maintainer.token.
+maintainer_bind = "127.0.0.1:29176"
+# The filters as "name tier" entries, tier block or label; they seed an empty store only.
+filters = ["slop block", "useful label", "transphobic label", "trans-friendly label"]
+# A JSON file of the filters' titles, descriptions, criteria and tones for GET /filters, an array
+# of {name, title, description, criteria, tone}; unset, the index names the filters and uses only.
+# filters_meta = "/etc/myriad/filters-meta.json"
+
+# Who counts
+
+# The maintaining node's public key; certificates it issued make votes count.
+# maintainer_node_key = "<public key>"
+# Peers as "url trust [key]", as the engine reads them; the issuers of the high entries count too
+# (low and community entries are accepted and ignored).
+# peers = ["http://engine-2:29174 high <public key>"]
+# The community root as "url key" (D0073): votes of taggers certified by a node the root
+# certified count, and the root's revocation list applies.
+# root = "http://engine-1:29174 <root public key>"
+# The root's revocation list as this service's own node's engine holds it; needs root.
+# revocations_url = "http://engine-1:29173/revocations"
+# Seconds between polls of the revocation list, and between asks of the holders before this one
+# in a block filter's order.
+root_poll_secs = 600
+# Seconds the holders before this one stay silent before this service releases a block filter
+# whose order names it second or later.
+holder_silence_secs = 21600
+# Addresses or networks whose X-Forwarded-For names the client for the per-IP limit.
+# trusted_proxies = ["127.0.0.1"]
+# For a public port that is only reached through the proxy (the systemd congress role): refuse with 503 a
+# request that comes without a real client address from a trusted proxy. Needs trusted_proxies; /health is
+# exempt and the maintainer port is not affected.
+# require_proxy = false
+# Addresses or networks that are never a client when require_proxy is on (a container gateway, a host
+# bridge); loopback is always refused.
+# refused_clients = ["172.17.0.1"]
+# The node's own services, exact addresses (no range) that need no client address when require_proxy is
+# on: a request from one without X-Forwarded-For is internal and not counted per address. The service's
+# own address and a gateway are refused.
+# internal_clients = ["10.99.21.11"]
+# Tags per client address as "per second,burst".
+tag_rate_per_ip = "2,20"
+# Open connections one client address may hold on the public port, 1 to 512. Behind a forwarder
+# that hides the senders' addresses they all share one, so raise it to 512 there; trusted_proxies
+# are exempt.
+connections_per_address = 32
+# Counted votes per certificate per domain per day; further votes are kept as reports.
+tag_domain_cap = 50
+# Days a new certificate's votes count only as reports, 0 to 14.
+tag_probation_days = 7
+
+# Verdicts and culls
+
+# Reports that put a page on the review queue while it has no verdict.
+review_after_reports = 3
+# Counted votes a page verdict needs, decided by strict majority.
+verdict_min_votes = 3
+# Votes of one issuer's taggers a page verdict counts (D0055); at 1 a verdict needs
+# verdict_min_votes distinct issuers.
+votes_per_issuer = 1
+# A domain is culled with at least this many page verdicts from this many taggers, a slop share
+# of at least cull_slop_share and a useful share of at most cull_useful_max.
+cull_min_pages = 100
+cull_min_taggers = 3
+cull_slop_share = 0.99
+cull_useful_max = 0.01
+# Judge the cull shares by their 95 % Wilson bounds instead of the point estimates.
+cull_wilson = false
+
+# Evidence (D0055)
+
+# The node's engine: a page verdict needs the page held by the node's index or a high-trust
+# peer other than the voters' nodes. Unset, no check.
+# evidence_engine_url = "http://engine-1:29173"
+# The node's crawler: a domain cull needs a sample of its pages fetched through it. Unset, no
+# sample.
+# evidence_crawler_url = "http://crawler-1:29172"
+
+# Releases
+
+# The node's index: after each release the label filters' entries go there, so it holds this
+# node's own filters exactly (D0045). Unset, it tests their pages against the filters.
+# index_url = "http://index-1:29171"
+# Seconds between releases of the filters.
+release_interval_secs = 3600
+# Seconds a release stays valid after it is built.
+release_ttl_secs = 604800
+# Largest label-tier filter file, in bytes.
+label_tier_max_bytes = 2000000

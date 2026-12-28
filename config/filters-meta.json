@@ -1,0 +1,30 @@
+[
+  {
+    "name": "slop",
+    "title": "Slop",
+    "tone": "grey",
+    "description": "Machine-made filler pages that crowd out real content. Results in this filter are hidden by nodes that block it.",
+    "criteria": "Belongs: pages written in bulk to catch search traffic, with text that says nothing a reader came for, such as spun articles, keyword lists or generated summaries of other pages. Does not belong: short, plain or badly written pages by people, opinions one disagrees with, or advertising alone."
+  },
+  {
+    "name": "useful",
+    "title": "Useful",
+    "tone": "grey",
+    "description": "Pages taggers found genuinely useful for what they are about. Nodes may rank them higher.",
+    "criteria": "Belongs: pages that answer their question well, from first-hand knowledge, careful documentation or a reliable source. Does not belong: pages that are merely popular, pages one agrees with but that inform little, or a site's front page as such."
+  },
+  {
+    "name": "transphobic",
+    "title": "Transphobic",
+    "tone": "red",
+    "description": "Pages that demean trans people or campaign against their rights. Shown as a label, so readers can choose how to treat them.",
+    "criteria": "Belongs: pages that deny trans people's identities, mock them for being trans, or argue for removing their rights or care. Does not belong: neutral reporting on disputes, pages that quote such views in order to criticise them, or pages that merely do not mention trans people."
+  },
+  {
+    "name": "trans-friendly",
+    "title": "Trans-friendly",
+    "tone": "green",
+    "description": "Pages that treat trans people with respect, written by trans people or allies. Shown as a label.",
+    "criteria": "Belongs: pages that use people's chosen names and pronouns, offer support or information for trans people, or report on them fairly. Does not belong: pages that are respectful only in passing while being about something else, or pages in the transphobic filter."
+  }
+]

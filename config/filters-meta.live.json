@@ -1,0 +1,16 @@
+[
+  {
+    "name": "transphobic",
+    "title": "Transphobic (Shinigami Eyes)",
+    "tone": "red",
+    "description": "Wikipedia articles that Shinigami Eyes' published filters mark as transphobic (https://shinigami-eyes.github.io/), checked against this node's index, plus pages this node's taggers agree on. Shown as a label, so readers can choose how to treat them.",
+    "criteria": "Belongs: pages that deny trans people's identities, mock them for being trans, or argue for removing their rights or care. Does not belong: neutral reporting on disputes, pages that quote such views in order to criticise them, or pages that merely do not mention trans people."
+  },
+  {
+    "name": "trans-friendly",
+    "title": "Trans-friendly (Shinigami Eyes)",
+    "tone": "green",
+    "description": "Wikipedia articles that Shinigami Eyes' published filters mark as trans-friendly (https://shinigami-eyes.github.io/), checked against this node's index, plus pages this node's taggers agree on. Shown as a label.",
+    "criteria": "Belongs: pages that use people's chosen names and pronouns, offer support or information for trans people, or report on them fairly. Does not belong: pages that are respectful only in passing while being about something else, or pages in the transphobic filter."
+  }
+]
