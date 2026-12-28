@@ -1,0 +1,424 @@
+# Judged queries for stage 1b of docs/design-semantic-search.md. See queries.md for how they were made.
+# One query per line: target language | kind | title | query. The title is the article's id (unique in the
+# sampled corpus, target/search-corpus). kind `para` is a paraphrase in the article's language; `xl:LL` is a
+# cross-lingual query written in language LL. Lines starting with # are skipped. Version 1.
+en | para | William Morris | Victorian English designer of floral wallpaper and fabrics who led the Arts and Crafts movement and wrote socialist poetry
+en | para | Mercaptopurine | chemotherapy pill used against acute lymphoblastic leukemia and inflammatory bowel conditions
+en | para | Pirates of the Caribbean: The Curse of the Black Pearl | 2003 Disney swashbuckler with Johnny Depp as an eccentric buccaneer chasing undead sailors and Aztec gold
+en | para | Drew Carey | American comedian from Cleveland who hosts the daytime game show that succeeded Bob Barker
+en | para | Chrysiridia rhipheus | colourful day-flying moth from Madagascar with iridescent green and red wings
+en | para | The Lord of the Rings: The Two Towers | second Peter Jackson Tolkien film featuring the battle of Helm's Deep and Gollum
+en | para | Scott McDonald | Australian footballer born in Dandenong, a striker who played in England and Scotland, now coaching on the Gold Coast
+en | para | Ricketts Glen State Park | Pennsylvanian protected nature area with a waterfall trail and old-growth forest across three counties
+en | para | Mahavatar Babaji | immortal Himalayan yogi said to have taught Lahiri Mahasaya and revived Kriya yoga
+en | para | Japanese aircraft carrier Kaga | Imperial Navy flat-top of the 1920s converted from a battleship hull, sunk at Midway after Pearl Harbor
+en | para | Mardi Gras | Fat Tuesday carnival feast the day before Lent begins, with parades and king cake in New Orleans
+en | para | Toyota Yaris | small hatchback sold by the largest Japanese carmaker since 1999 that replaced the Starlet
+en | para | Christian democracy | political ideology of centre-right parties inspired by Catholic social teaching and Protestant ideas
+en | para | Zeno of Elea | pre-Socratic philosopher known for paradoxes of motion such as Achilles and the tortoise, student of Parmenides
+en | para | 1946 California's 12th congressional district election | Richard Nixon's first race for the House of Representatives defeating the incumbent Jerry Voorhis
+en | para | Sherman Minton | Indiana senator who sat on the Supreme Court bench appointed by Truman, a New Deal supporter
+en | para | Afro-Cubans | Caribbean island's population descended from enslaved West Africans, Santería, rumba
+en | para | African-American Vernacular English | dialect of Black communities in the US with habitual be and zero copula, also called Ebonics
+en | para | Ida Tarbell | muckraking journalist who exposed Standard Oil's business practices
+en | para | Art of the United Kingdom | painting and sculpture produced in Britain since the 1700s from Hogarth to Turner and Hirst
+en | para | The eclipse of Darwinism | period around 1900 when many biologists doubted natural selection and favored other mechanisms like mutationism
+en | para | Grand-Place | UNESCO-listed medieval central square of the Belgian capital with guildhalls and an ornate town hall
+en | para | Romanesque architecture | medieval European building style with thick walls and round arches before the pointed Gothic
+en | para | Telephone (song) | Lady Gaga single with Beyoncé about ignoring calls on the dance floor, with a prison-themed video
+en | para | Alec Baldwin | American actor famous for playing Jack Donaghy on 30 Rock and hosting Saturday Night Live
+en | para | Apostles in the New Testament | the twelve disciples chosen by Jesus and the others sent out as missionaries in early Christian writings
+en | para | Insurance | paying premiums to be compensated if loss or damage occurs, a way of pooling risk
+en | para | Women in science | female researchers throughout history and the barriers they faced in academic research
+en | para | Battle of Karbala | 680 clash in Iraq where Hussein ibn Ali was killed by Umayyad forces, commemorated at Ashura
+en | para | Robinho | Brazilian forward discovered by Pelé who played for Santos, Real Madrid and Manchester City
+en | para | Northern shoveler | dabbling duck with a huge spatulate bill, the drake with green head and chestnut flanks
+en | para | Richard M. Daley | longest-serving mayor of Chicago, son of a previous mayor, succeeded by Rahm Emanuel
+en | para | European Union citizenship | rights of free movement and voting for nationals of member countries of the bloc based in Brussels
+en | para | Stuxnet | malicious computer worm that sabotaged Iranian uranium centrifuges, attributed to the US and Israel
+en | para | GarageBand | Apple's free music-making app for creating songs and podcasts on Mac and iPad
+en | para | EgyptAir Flight 990 | 1999 airliner crash off Nantucket after leaving New York bound for Cairo, relief first officer suspected
+en | para | Server (computing) | machine on a network that answers requests from client machines, such as web, file or mail
+en | para | Glorious Revolution | 1688 overthrow of James II by William of Orange, invited by English parliamentarians
+en | para | SWIFT | Belgian cooperative running the global network of bank messaging codes for international payments
+en | para | Amen break | six-second drum solo from a 1969 soul record sampled endlessly in jungle and hip hop
+en | para | Brahma Sutras | Vedanta aphorisms attributed to Badarayana systematizing the Upanishads
+en | para | Assyria | ancient Mesopotamian empire centered on Nineveh and Ashur, rival of Babylon
+en | para | Pink slime | beef trimmings treated with ammonia and spun to separate fat, used as filler in hamburger
+en | para | Naomi Wolf | feminist author of the book on the beauty myth, later a vaccine conspiracy promoter
+en | para | Tianjin | Chinese port municipality southeast of Beijing, one of four directly governed cities
+en | para | Piperazine | six-membered heterocyclic ring with two nitrogens at opposite positions, used as an anthelmintic
+en | para | Ligue 1 | top French men's professional football division with Paris Saint-Germain and 18 teams
+en | para | Sigismund Báthory | late 16th-century Transylvanian ruler who joined the Long Turkish War and repeatedly abdicated
+en | para | Lee Marvin | gravel-voiced Hollywood tough guy who won an Oscar for Cat Ballou, served as a Marine in WWII
+en | para | Congestion pricing in New York City | toll charged to drivers entering Manhattan below 60th Street to fund the subway
+en | para | Polycarp | second-century bishop of Smyrna who was burned at the stake, disciple of the apostle John
+en | para | IQ classification | labels such as genius or borderline assigned to intelligence test scores
+en | para | Fair use | US legal doctrine permitting limited copying of copyrighted material for criticism or parody without a licence
+en | para | RuBisCO | enzyme that fixes carbon dioxide in photosynthesis, the most abundant protein on Earth
+en | para | 501(c)(3) organization | US tax-exempt status for charities and religious or educational nonprofits under the Internal Revenue Code
+en | para | David Miscavige | current head of the Church of Scientology after L. Ron Hubbard's death
+en | para | Mario Lemieux | Canadian hockey centre nicknamed Le Magnifique who owned the Pittsburgh Penguins and beat Hodgkin's lymphoma
+en | para | Cholecalciferol | sunshine vitamin made in the skin, the D3 supplement
+en | para | Jaws 2 | 1978 sequel about the great white shark terrorizing Amity Island with Roy Scheider
+en | para | Saint Lawrence | Roman deacon martyred in 258 by being grilled on a gridiron, patron of cooks
+en | para | Equus (play) | Peter Shaffer drama about a psychiatrist treating a teenager who blinded horses
+en | para | Huey Lewis | singer of The Power of Love with the band The News, harmonica player who lost his hearing
+en | para | Buick | General Motors' oldest premium car division founded by a Scottish-born plumbing inventor in Flint
+en | para | Andromeda Galaxy | Messier 31, nearest large spiral star system to the Milky Way, due to merge with it
+en | para | United States Environmental Protection Agency | federal body created by Nixon in 1970 regulating pollution, clean air and water acts
+en | para | Leg before wicket | cricket dismissal rule when the ball hits the pad in line with the stumps
+en | para | Final Fantasy IV | 1991 Super Nintendo JRPG following the dark knight Cecil and the moon's lunar people, introduced Active Time Battle
+en | para | Myst IV: Revelation | 2004 Ubisoft puzzle adventure about Atrus's sons Sirrus and Achenar
+en | para | Library of Alexandria | great ancient Egyptian center of scholarship housing scrolls, burned according to legend
+en | para | Second Schleswig War | 1864 conflict where Prussia and Austria took duchies from Denmark, Dybbøl
+en | para | Czech orthography | spelling rules with háček and čárka of the language of Prague, reformed from Jan Hus's system
+en | para | Portuguese people | ethnic group from Iberia's western coast with a large diaspora in Brazil and France
+en | para | Presidents' Day | third Monday in February US federal holiday honoring Washington's birthday
+en | para | Dirt (Alice in Chains album) | 1992 grunge record by a Seattle band with Rooster and Would?
+en | para | SMS Blücher | German Imperial Navy armoured cruiser sunk at Dogger Bank in January 1915
+en | para | Southern Rhodesia | British self-governing colony that later became Zimbabwe, 1923 to 1980 north of the Limpopo
+en | para | Ramat Gan | Israeli city in the Tel Aviv district with the Diamond Exchange and a big safari zoo
+en | para | Anatoliy Tymoshchuk | Ukrainian defensive midfielder who captained the national team and played for Bayern Munich and Zenit
+en | para | Pope Alexander VI | Borgia pontiff who ruled the Catholic Church 1492 to 1503 and fathered Cesare and Lucrezia
+en | para | Grammy Award for Best Metal Performance | music-industry trophy for heavy rock recordings, famously won by Jethro Tull over the thrash giants in 1989
+en | para | Seismology | study of earthquakes and how waves travel through the Earth's interior, measured with instruments that record ground motion
+en | para | The Legend of Zelda: Breath of the Wild | 2017 Nintendo open-world adventure where Link wakes after a century in Hyrule to fight Calamity Ganon
+en | para | Vietnamese alphabet | Latin-based writing script for the language of Hanoi created by Portuguese missionaries, with tone marks
+en | para | Mortal Kombat vs. DC Universe | 2008 crossover fighting game pitting Scorpion against Batman and Superman
+en | para | 4 (Beyoncé album) | 2011 R&B record with Love on Top and Best Thing I Never Had
+en | para | Draco Malfoy | blond Slytherin bully, Harry's rival in Rowling's wizard school series, son of Lucius
+en | para | Ramaswamy Venkataraman | eighth president of India from Tamil Nadu who served 1987 to 1992
+en | para | Marjorie Taylor Greene | Georgia Republican congresswoman who promoted QAnon and Jewish space lasers jokes, resigned 2026
+en | para | Wahhabism | austere Sunni reform movement founded in 18th-century Najd allied with the House of Saud
+en | para | Pseudoscience | claims presented as scientific but lacking falsifiability, such as astrology and phrenology
+en | para | 1964 European Nations' Cup final | Spain beat the Soviet Union 2-1 in Madrid, the second continental football championship decider
+en | para | Communist International | Comintern, the Moscow-run association of Marxist revolutionary parties founded by Lenin in 1919 and dissolved by Stalin in 1943
+en | para | Art Ross | hockey defenceman and the Boston Bruins' first coach and manager
+en | para | Oil spill | accidental release of crude petroleum into the ocean from a tanker or rig, Exxon Valdez and Deepwater Horizon
+en | para | Glutathione | cellular antioxidant tripeptide of cysteine, glycine and one more amino acid
+en | para | Hot spring | geothermally heated water emerging at the surface, used as onsen for bathing
+en | para | Bebo | social network of the 2000s popular in the UK, bought by AOL then bankrupt in 2013
+en | para | Revelations: Persona | 1996 Atlus RPG, first of a Shin Megami Tensei spin-off series where high school students fight demons in Mikage-cho
+en | para | Addison, Texas | small town just north of Dallas with an airport and a theater, 16,000 residents
+en | para | Electron diffraction | bending of negatively charged particle beams scattered by crystals, used in transmission microscopes
+de | para | Das Boot (Fernsehserie) | Historiendrama über eine deutsche Unterseebesatzung in La Rochelle 1942, Neuauflage des Kinoklassikers
+de | para | Safed | höchstgelegene Stadt Israels in Obergaliläa, Zentrum der jüdischen Mystik und Kabbala
+de | para | Thanksgiving | amerikanisches Erntedankfest im November mit Truthahn und Kürbiskuchen
+de | para | Südvietnam | Staat mit Hauptstadt Saigon, bis 1975 von den USA gestützt, vom kommunistischen Norden erobert
+de | para | Universität Kassel | nordhessische Hochschule in der documenta-Stadt mit einem Standort in Witzenhausen für Ökolandbau
+de | para | Gletscherschwund seit 1850 | Massenverlust der Eisströme in den Alpen seit der Kleinen Eiszeit durch Erderwärmung
+de | para | Chuck (Fernsehserie) | NBC-Agentenkomödie über einen Computer-Nerd aus dem Elektronikmarkt Buy More mit im Kopf gespeichertem Geheimwissen
+de | para | Hausrind | domestiziertes Nutztier, vom Auerochsen abstammend, als Milch- und Fleischlieferant gehalten
+de | para | Republik Venedig | Seemacht der Lagune mit Dogen, die bis zu Napoleon 1797 bestand, Markuslöwe im Wappen
+de | para | Yuppie | karriereorientierte junge Städter der 1980er mit Statussymbolen wie Autotelefon und Aktentasche
+de | para | Technische Universität Clausthal | kleine Hochschule mit Bergbautradition und Rohstoff- und Energieforschung in Niedersachsen
+de | para | Nightwish | finnische Symphonic-Metal-Band um Tuomas Holopainen mit der Opernsängerin Tarja
+de | para | Das Lied der Deutschen | Hoffmann von Fallersleben dichtete 1841 auf Helgoland die Hymne, deren dritte Strophe heute gilt
+de | para | Vogue (Zeitschrift) | Modemagazin aus dem Verlag Condé Nast mit berühmten Titelseiten, Chefredakteurin Anna Wintour
+de | para | San Francisco International Airport | Großflughafen am Pazifik mit Drehkreuz von United Airlines, IATA-Code SFO
+de | para | Pfaffenhofen an der Ilm | Kreisstadt in der Hallertau zwischen München und Ingolstadt
+de | para | Haarwaschmittel | Shampoo, flüssiges Reinigungsprodukt mit Tensiden für die Kopfhaut, auch als Naturkosmetik
+de | para | Barcelona | Hauptstadt Kataloniens mit Sagrada Família, Gaudí und Las Ramblas
+de | para | The Circle (2017) | Verfilmung des Dystopie-Romans von Dave Eggers über einen übermächtigen Internetkonzern mit Emma Watson und Tom Hanks
+de | para | Portland (Maine) | Hafenstadt an der Atlantikküste Neuenglands, größte Stadt des Hummer-Bundesstaates
+de | para | Clarence Seedorf | niederländischer Mittelfeldspieler aus Suriname, gewann die Champions League mit Ajax, Real und Milan
+de | para | Wolkenstein in Gröden | ladinisches Skidorf in den Südtiroler Dolomiten am Fuß des Langkofels, italienisch Selva
+de | para | Das A-Team | Actionserie der 80er über ehemalige Vietnam-Soldaten, die als Söldner helfen, mit Mr. T und Hannibal
+de | para | Blues Brothers | Kultkomödie von 1980 mit zwei Gaunern in schwarzen Anzügen und Sonnenbrillen, die eine Band für ein Waisenhaus reaktivieren
+de | para | Kyros II. | Gründer des persischen Großreichs der Achämeniden, eroberte Babylon und ließ die Juden heimkehren
+de | para | Crailsheim | Stadt in Hohenlohe an der Jagst im Nordosten Baden-Württembergs
+de | para | Oberösterreich | Bundesland mit Hauptstadt Linz, Salzkammergut und Mühlviertel, drittgrößtes nach Einwohnern
+de | para | Zilog Z80 | 8-Bit-Mikroprozessor von 1976 von Federico Faggin, in Heimcomputern wie dem Sinclair ZX Spectrum
+de | para | Taganrog | Hafenstadt am Asowschen Meer, Geburtsort Tschechows, in Südrussland bei Rostow
+de | para | Neuseeland | Inselstaat im Pazifik mit Kiwi, Māori und Wellington als Hauptstadt, Schafzucht
+de | para | Balgfrucht | trockene, an einer Seite aufspringende Hülle mit mehreren Samen, zum Beispiel beim Sternanis
+de | para | Parabel (Mathematik) | Kurve zweiter Ordnung, Graph einer quadratischen Funktion mit Brennpunkt und Leitgerade
+de | para | Ermordung der Zarenfamilie | Nacht im Juli 1918 in Jekaterinburg, als Bolschewiki Nikolaus II. und seine Kinder erschossen
+de | para | Sergio Busquets | spanischer defensiver Mittelfeldspieler aus Sabadell, Weltmeister 2010, jahrelang bei den Katalanen
+de | para | United States Permanent Resident Card | Aufenthaltsdokument für Einwanderer in die USA mit unbefristetem Bleiberecht
+de | para | Osterholz-Scharmbeck | Kreisstadt am Rand des Teufelsmoores nördlich von Bremen
+de | para | Olympische Sommerspiele 2008/Leichtathletik | Wettkämpfe der Laufdisziplinen im Vogelnest-Stadion von Peking mit Usain Bolts Weltrekorden
+de | para | Deutscher Olympischer Sportbund | Zusammenschluss aller Fachverbände und Landesverbände für Leistungssport und Breitensport mit Sitz in Frankfurt am Main, schickt Teams zu den Spielen der fünf Ringe
+de | para | Oben | Pixar-Film über einen Witwer, der sein Haus mit Luftballons nach Südamerika fliegen lässt
+de | para | Boltzmann-Statistik | Wahrscheinlichkeitsverteilung der Teilchenzustände in Abhängigkeit von Energie und Temperatur im thermischen Gleichgewicht
+de | para | Waco | Stadt in Zentraltexas, bekannt durch die Belagerung der Davidianer 1993 und die Baylor-Universität
+de | para | Massachusetts Institute of Technology | Elitehochschule in Neuengland am Charles River in Cambridge, Ingenieurwissenschaften und Nobelpreisträger
+de | para | Der Generalbundesanwalt beim Bundesgerichtshof | oberster Strafverfolger der Republik in Karlsruhe, zuständig für Terrorismus und Staatsschutz
+de | para | Nokia | finnischer Konzern aus Espoo, früher Marktführer bei Mobiltelefonen, heute Netzwerkausrüster
+de | para | Brann Bergen | norwegischer Fußballverein von der Westküste mit Rot-Weiß, Meister 2007
+de | para | Operation Neptune | Seelandung der Alliierten in der Normandie am D-Day, Marinekomponente der Invasion
+de | para | Terminator 3 – Rebellion der Maschinen | Fortsetzung von 2003 mit Arnold Schwarzenegger gegen eine weibliche Roboter-Killerin, Regie Jonathan Mostow
+de | para | Deportivo Guadalajara | mexikanischer Rivale von América, Chivas genannt, spielt nur mit einheimischen Spielern
+de | para | Kansas City (Kansas) | Stadt am Missouri im Wyandotte County, gegenüber dem größeren Namensvetter im Nachbarstaat
+de | para | United States Postal Service | staatlicher Briefdienst der Vereinigten Staaten mit Monopol auf Briefzustellung, Hauptquartier in Washington
+de | para | haTikwa | Israels Nationallied, auf Hebräisch die Hoffnung, Text von Naftali Herz Imber
+de | para | Landkreis Waldeck-Frankenberg | nordhessische Gebietskörperschaft mit Kreissitz in Korbach, Edersee und Diemelsee
+de | para | Marktkapitalisierung | Börsenwert eines Unternehmens: Aktienkurs mal Zahl der ausgegebenen Aktien
+de | para | Hearthstone: Heroes of Warcraft | Kartenspiel von Blizzard mit Zauberern und Kreaturen, kostenlos spielbar auf PC und Tablet
+de | para | Mercedes-Benz Baureihe 124 | Stuttgarter Limousine der gehobenen Mittelklasse von 1984 bis 1997, Kombi T-Modell und Coupé
+de | para | Universität Melbourne | älteste Hochschule des australischen Bundesstaates Victoria, gegründet 1853, Group of Eight
+de | para | Kama (Fluss) | längster linker Zubringer der Wolga im Vorland des Urals, 1805 km
+de | para | Schorndorf | Stadt im Remstal östlich von Stuttgart, Geburtsort Gottlieb Daimlers
+de | para | Wasserfläche | Seen, Flüsse, Teiche und Meeresteile als Nutzungsart im Liegenschaftskataster
+de | para | Sinfonische Dichtung | Programmmusik für Orchester in einem Satz, die Geschichten oder Landschaften schildert, wie Liszts Les Préludes
+de | para | Fußball-Bundesliga 2000/01 | Saison, in der Schalke in der Nachspielzeit des letzten Spieltags Meister der Herzen wurde und Bayern den Titel holte
+de | para | Okay | das bekannteste Wort der Welt, amerikanischer Ausdruck für in Ordnung, angeblich aus all correct
+de | para | Primer | kurzes Oligonukleotid als Startpunkt der DNA-Polymerase bei der PCR
+de | para | Menstruation | monatliche Regelblutung der Gebärmutter durch Abstoßung der Schleimhaut im Zyklus
+de | para | UEFA Champions League 1994/95 | Saison, in der der junge Ajax-Kader Milan im Wiener Finale 1:0 schlug
+de | para | Harvey Weinstein | ehemaliger Hollywood-Produzent von Miramax, Auslöser der MeToo-Bewegung, wegen Sexualverbrechen verurteilt
+de | para | Krementschuk | ukrainische Industriestadt am Dnepr in der Region Poltawa mit Lastwagenwerk und Raffinerie
+de | para | Thomas Müntzer | radikaler Theologe im Bauernkrieg, Gegner Luthers, 1525 bei Frankenhausen geschlagen und hingerichtet
+de | para | Millard Fillmore | 13. US-Präsident der Whigs, folgte Zachary Taylor, unterzeichnete den Kompromiss von 1850
+de | para | Monarchie | Staatsform mit einem erblichen Herrscher an der Spitze, absolut oder konstitutionell
+de | para | Coco – Lebendiger als das Leben! | Pixar-Animation von 2017 über einen Jungen in Mexiko, der am Tag der Toten ins Land der Verstorbenen gerät
+de | para | Jean-Jacques Rousseau | Genfer Aufklärer, Autor von Gesellschaftsvertrag und Émile, Zurück zur Natur
+de | para | Oberrheinische Tiefebene | Grabenbruch zwischen Vogesen und Schwarzwald, vom Dreiländereck Basel bis Frankfurt
+de | para | Neues Testament | 27 Schriften des Urchristentums: Evangelien, Briefe des Paulus und Offenbarung
+de | para | Laubwald | Forst aus Eichen und Buchen mit Blattabwurf im Herbst statt Nadelbäumen
+de | para | Apollo 13 | Mondmission von 1970, bei der ein Sauerstofftank explodierte und die Besatzung mit Houston, wir haben ein Problem zurückkehrte
+de | para | Copa América | Kontinentalmeisterschaft der CONMEBOL-Nationalteams, ältestes Kontinentalturnier der Fußballwelt seit 1916
+de | para | Mondsee | Salzkammergut-Gemeinde im Bezirk Vöcklabruck mit Pfahlbauten und der Stiftskirche der Sound-of-Music-Hochzeit
+de | para | Radlader | Baumaschine mit Frontschaufel für Erdbewegungen, Gelenklenkung
+de | para | Leetspeak | Geheimschrift der Netzkultur, die E durch 3 und T durch 7 ersetzt
+de | para | Lady Bird | Coming-of-age-Film von Greta Gerwig über eine Schülerin in Sacramento mit Saoirse Ronan
+de | para | Lost in Space – Verschollen zwischen fremden Welten | Netflix-Science-Fiction über die Familie Robinson, deren Raumschiff Jupiter 2 auf einem unbekannten Planeten strandet
+de | para | Weltbank | Finanzorganisation in Washington, die Entwicklungsländern Kredite gibt, mit dem IWF in Bretton Woods gegründet
+de | para | Preisindex | statistische Kennzahl für die Teuerung eines Warenkorbs gegenüber einem Basisjahr gleich 100
+de | para | Dubna (Moskau) | russische Wissenschaftsstadt an der Wolga mit dem Vereinigten Institut für Kernforschung
+de | para | Phönizier | antikes Seefahrervolk der Levante mit den Städten Tyros und Sidon, das das Alphabet verbreitete
+de | para | EU-Austritt des Vereinigten Königreichs | Brexit: Volksabstimmung 2016 und Ausscheiden Großbritanniens aus der Gemeinschaft, am 31. Januar 2020 vollzogen
+de | para | Jelena Gadschijewna Issinbajewa | russische Stabhochspringerin mit Weltrekorden, Olympiasiegerin in Athen und Peking
+de | para | Cheiron | weiser Kentaur der griechischen Sage, Lehrer von Achilleus und Asklepios
+de | para | Azteken | Volk im Hochland Mexikos mit der Hauptstadt Tenochtitlan, 1521 von Cortés besiegt
+de | para | Völkermord an den Herero und Nama | deutsche Kolonialverbrechen in Südwestafrika 1904 bis 1908, Vernichtungsbefehl von Trotha, Hungertod in der Omaheke
+de | para | Arcade Fire | kanadische Indie-Rockband aus Montreal um Win Butler und Régine Chassagne, Album The Suburbs
+de | para | Dehydratation (Medizin) | Flüssigkeitsmangel im Körper durch Wasser- und Salzverlust, Durchfall, Exsikkose
+de | para | Benetton Formula | Formel-1-Rennstall mit Schumachers Titeln 1994 und 1995, später zu Renault geworden
+de | para | Aktiver Galaxienkern | Zentrum ferner Sternsysteme, wo ein Schwarzes Loch Materie verschlingt, Quasare und Blazare
+de | para | Reduktionsmittel | Stoff, der Elektronen abgibt und dabei selbst oxidiert wird, Elektronendonator
+de | para | Provinz Zuid-Holland | Landesteil der Niederlande mit Rotterdam, Den Haag und Leiden an der Nordseeküste
+de | para | Thasos | nördlichste Ägäisinsel Griechenlands vor Kavala, bekannt für Marmor
+de | para | Daniel Ricciardo | australischer Formel-1-Pilot mit dem Dauerlächeln, Siege für Red Bull in Monaco und Malaysia
+de | para | Päpstliche Unfehlbarkeit | Dogma von 1870, dass der Bischof von Rom in Glaubensfragen ex cathedra nicht irren kann
+fr | para | Pompoko | film d'animation du studio Ghibli de 1994 sur des chiens viverrins métamorphes qui s'opposent à l'urbanisation de la banlieue de Tokyo
+fr | para | Serge Dassault | milliardaire du groupe du Rafale, propriétaire du Figaro, sénateur de l'Essonne et maire de Corbeil
+fr | para | Jackson Pollock | peintre américain du dripping, qui faisait couler la peinture sur des toiles posées au sol, mort dans un accident de voiture en 1956
+fr | para | Gosford Park | film choral de 2001 de Robert Altman sur un meurtre dans un manoir anglais des années 1930, entre maîtres et domestiques
+fr | para | Paul Michael Glaser | acteur américain qui joua le policier Starsky dans la série des années 70
+fr | para | Tarn (rivière) | cours d'eau d'Occitanie qui traverse Albi et ses gorges, affluent de la Garonne
+fr | para | Raymond Poincaré | président de la République pendant la Première Guerre mondiale, originaire de Lorraine, le franc de 1926
+fr | para | Anastase Ier (empereur byzantin) | souverain de Constantinople de 491 à 518 qui épousa la veuve de Zénon, Ariadne, et réforma la monnaie
+fr | para | Antoine Kombouaré | entraîneur kanak de football, ancien défenseur du PSG, ancien coach de Toulouse et de Nantes
+fr | para | Patrick Drahi | milliardaire franco-israélien né à Casablanca, fondateur d'Altice, propriétaire de SFR et de BFM
+fr | para | Serge Klarsfeld | avocat et historien, chasseur de nazis avec son épouse Beate, mémoire des enfants juifs déportés de France
+fr | para | Psychologie du développement | branche qui étudie comment l'enfant puis l'adulte évolue sur le plan cognitif et affectif, Piaget, Vygotski
+fr | para | Acte unique européen | traité de 1986 qui prépara le grand marché sans frontières de 1993 et étendit le vote à la majorité qualifiée
+fr | para | ATR 72 | turbopropulseur régional franco-italien de Toulouse pouvant transporter 70 passagers
+fr | para | Potsdam | capitale du Brandebourg près de Berlin, château de Sans-Souci de Frédéric II et conférence de 1945 entre Truman, Staline et Churchill
+fr | para | François II (roi de France) | souverain adolescent mort après dix-sept mois de règne, mari de Marie Stuart, conjuration d'Amboise
+fr | para | Wu Zetian | seule femme à avoir régné sur la Chine impériale, fondatrice de la dynastie Zhou au VIIe siècle
+fr | para | Jets de Winnipeg | équipe de hockey sur glace du Manitoba arrivée en 2011 d'Atlanta
+fr | para | Kingston upon Hull | port anglais du Yorkshire de l'Est sur l'estuaire de l'Humber, capitale britannique de la culture 2017
+fr | para | Wessex | royaume anglo-saxon du sud de l'Angleterre dirigé par Alfred le Grand, capitale Winchester
+fr | para | Wolfgang Amadeus Mozart | compositeur salzbourgeois classique auteur de La Flûte enchantée et du Requiem, mort à Vienne en 1791
+fr | para | Fredericton | capitale du Nouveau-Brunswick au Canada, sur la rivière Saint-Jean, ancienne Sainte-Anne-des-Pays-Bas
+fr | para | Oignon | plante potagère bulbeuse qui fait pleurer à la découpe, ingrédient de la soupe gratinée
+fr | para | Meissen | ville de Saxe sur l'Elbe, célèbre pour sa porcelaine blanche aux épées croisées
+fr | para | Young Thug | rappeur d'Atlanta à la voix déformée, signé chez le label de Gucci Mane, procès YSL
+fr | para | Matrice (mathématiques) | tableau rectangulaire de nombres à lignes et colonnes, avec produit, déterminant et valeurs propres
+fr | para | Attentats du 13 novembre 2015 en France | terrasses de cafés, Bataclan et explosions près du stade de Saint-Denis revendiquées par l'État islamique
+fr | para | Georges Lemaître | prêtre et astronome belge qui proposa l'atome primitif, ancêtre du Big Bang, professeur à Louvain
+fr | para | Architecture néo-byzantine | style religieux du XIXe siècle à coupoles et mosaïques inspiré de Sainte-Sophie, comme le Sacré-Cœur de Paris
+fr | para | Royaume de Hanovre | État allemand de 1814 à 1866 dirigé par une dynastie liée à la couronne britannique, annexé par la Prusse
+fr | para | Lanceur d'alerte | personne qui révèle des informations d'intérêt public sur des abus cachés, comme Snowden
+fr | para | Festival d'Avignon | grand rendez-vous annuel de théâtre créé par Jean Vilar en 1947 dans la cour du Palais des papes
+fr | para | Machine d'Anticythère | mécanisme à engrenages de bronze antique repéré dans une épave grecque, calculateur astronomique
+fr | para | Coup d'État du 2 décembre 1851 | putsch de Louis-Napoléon Bonaparte contre l'Assemblée législative, ouvrant la voie au Second Empire
+fr | para | Squamata | ordre des reptiles à écailles regroupant lézards et serpents, mue de la peau
+fr | para | Cathédrale Saint-Paul de Londres | église anglicane au dôme de Christopher Wren dominant la City, où se marièrent Charles et Diana
+fr | para | Animation en volume | technique image par image avec figurines en pâte à modeler ou marionnettes, comme Wallace et Gromit
+fr | para | Bayreuth | ville de Haute-Franconie célèbre pour le festival wagnérien de la colline verte
+fr | para | Darío Benedetto | avant-centre argentin de Boca Juniors, passé par l'OM
+fr | para | Palais de Buckingham | résidence officielle du monarque britannique à Londres avec la relève de la garde et un balcon célèbre
+fr | para | Cap de Bonne-Espérance | promontoire rocheux à la pointe sud-ouest de l'Afrique, que Bartolomeu Dias contourna le premier
+fr | para | Marguerite Duras | écrivaine de L'Amant et d'Hiroshima mon amour, née en Indochine
+fr | para | Neutrino | particule élémentaire quasi sans masse ni charge électrique, qui traverse la matière presque sans interaction, oscillation de saveurs
+fr | para | Fayçal ben Abdelaziz Al Saoud | souverain d'Arabie assassiné par son neveu en 1975, à l'origine de l'embargo pétrolier de 1973
+fr | para | Chambre de commerce internationale | organisation mondiale du monde des affaires basée à Paris, créatrice des Incoterms
+fr | para | Syndrome d'Asperger | forme d'autisme sans retard de langage ni déficience intellectuelle, nommée d'après un pédiatre viennois
+fr | para | Bootstrap (framework) | bibliothèque CSS et JavaScript de Twitter pour créer des sites adaptatifs avec une grille
+fr | para | Lecce | ville baroque des Pouilles, la Florence du Sud, au cœur du Salento
+fr | para | Led Zeppelin IV | album de 1971 avec Stairway to Heaven et Black Dog, sans titre ni nom de groupe sur la pochette
+fr | para | Le Serment des Horaces | tableau néoclassique de 1784 de Jacques-Louis David montrant trois frères jurant devant leur père, conservé au Louvre
+fr | para | Bernard Buffet | peintre français aux traits anguleux et aux tons gris, mort à Tourtour, icône de l'après-guerre
+fr | para | Conrad II le Salique | premier empereur de la dynastie franconienne du Saint-Empire, couronné en 1027
+fr | para | Exoplanète | astre en orbite autour d'une autre étoile que le Soleil, détecté par transit ou vitesse radiale
+fr | para | Moon Jae-in | président sud-coréen de 2017 à 2022 qui rencontra Kim Jong-un, ancien avocat des droits de l'homme
+fr | para | Perfect Blue | thriller d'animation de Satoshi Kon sur une chanteuse devenue actrice harcelée par un fan, 1997
+fr | para | Élisabeth d'York | reine d'Angleterre, fille d'Édouard IV, mariée à Henri VII Tudor pour clore la guerre des Deux-Roses, mère d'Henri VIII
+fr | para | Robert Crumb | dessinateur underground américain de Fritz the Cat et Mr. Natural, installé dans le sud de la France
+fr | para | San Carlos de Bariloche | ville argentine de Patagonie au bord du lac Nahuel Huapi, chocolat et ski
+fr | para | Hobbit | peuple de petite taille aux pieds poilus de la Comté, créé par Tolkien, héros Bilbon et Frodon
+fr | para | Bédoin | commune du Vaucluse au pied du mont Ventoux, montée mythique du Tour de France
+fr | para | Spider-Man: Homecoming | lycéen new-yorkais masqué qui affronte le Vautour, seizième film de l'univers cinématographique Marvel, avec Tom Holland
+fr | para | Karlovy Vary | station thermale de Bohême occidentale dont les sources chaudes attirèrent Goethe, festival du film
+fr | para | Pernod Ricard | groupe français de spiritueux né de la fusion en 1975 des fabricants de pastis
+fr | para | Ian Gillan | chanteur britannique de Deep Purple, voix de Smoke on the Water, un temps dans Black Sabbath
+fr | para | Louvain | ville universitaire du Brabant flamand en Belgique, siège de la plus ancienne université du pays, Stella Artois
+fr | para | Union des démocrates et indépendants | parti centriste fondé en 2012 par Jean-Louis Borloo, fédération de formations de centre droit
+fr | para | 1re division SS Leibstandarte SS Adolf Hitler | troupe d'élite nazie, garde personnelle du Führer devenue division blindée
+fr | para | Royaume du Pont | État hellénistique d'Anatolie sur la mer Noire dirigé par Mithridate VI, ennemi de Rome
+fr | para | Pearl Harbor (film) | superproduction de Michael Bay sur l'attaque japonaise de 1941 sur Hawaï avec Ben Affleck
+fr | para | Maribor | deuxième ville de Slovénie sur la Drave, où pousse la plus vieille vigne du monde
+fr | para | Bavay | commune du Nord, ancienne capitale des Nerviens avec un forum gallo-romain
+fr | para | Isthme de Panama | étroite bande de terre reliant les deux Amériques, traversée par un canal entre Caraïbes et Pacifique
+fr | para | Willem de Kooning | peintre néerlandais installé à New York, auteur des Women, expressionnisme abstrait
+fr | para | Système reproducteur | organes qui fabriquent les gamètes, ovaires, testicules, utérus et fleurs chez les plantes
+fr | para | Jean-Jacques Goldman | chanteur de Il suffit d'y croire et Comme toi, fondateur des Enfoirés, ancien membre de Taï Phong
+fr | para | Murrayfield Stadium | enceinte d'Édimbourg où le XV du Chardon reçoit dans le Tournoi des Six Nations
+fr | para | Georges Simenon | romancier belge de Liège, créateur du commissaire Maigret
+fr | para | Sousse | port tunisien du Sahel, médina classée à l'UNESCO, golfe d'Hammamet
+fr | para | Planétarium | salle à coupole où l'on projette la voûte étoilée, avec un projecteur au centre
+fr | para | Lissamphibia | groupe des grenouilles, salamandres et cécilies, vertébrés à peau nue et humide
+fr | para | 2e arrondissement de Paris | plus petit quartier administratif de la capitale avec la Bourse et le passage des Panoramas, le Sentier
+fr | para | Warren Beatty | acteur et réalisateur de Bonnie and Clyde et Reds, frère de Shirley MacLaine, et la bourde des Oscars 2017
+fr | para | Empowerment | renforcement du pouvoir d'agir des individus et communautés marginalisés pour décider de leur vie
+fr | para | Guerre des Six Jours | conflit de juin 1967 où Israël vainquit l'Égypte, la Syrie et la Jordanie et prit Jérusalem-Est et le Sinaï
+fr | para | Duel | combat réglé entre deux hommes pour laver une offense, avec témoins et épées ou pistolets
+fr | para | Juan Carlos Ferrero | ancien numéro un mondial du tennis espagnol, vainqueur de Roland-Garros 2003, entraîneur d'Alcaraz
+fr | para | Abdelkader (émir) | chef de la résistance algérienne contre la conquête française, détenu au château d'Amboise, mort à Damas
+fr | para | John Donne | poète métaphysique anglais, doyen de Saint-Paul, auteur de Nul homme n'est une île
+fr | para | Endomètre | muqueuse qui tapisse l'intérieur de l'utérus et se renouvelle à chaque cycle, siège de l'implantation de l'embryon
+fr | para | Geneviève de Gaulle-Anthonioz | nièce du général, résistante déportée à Ravensbrück, présidente d'ATD Quart Monde
+fr | para | Olaf II (roi de Norvège) | souverain scandinave tué à la bataille de Stiklestad en 1030, canonisé, tombe à Nidaros
+fr | para | Période Yamato | ère japonaise des grands tumulus kofun, du IIIe au VIIIe siècle, avec clans héréditaires
+fr | para | Décaméron | recueil de cent nouvelles de Boccace racontées par dix jeunes Florentins réfugiés pendant la peste
+fr | para | 13 Reasons Why (série télévisée) | série Netflix où un lycéen écoute des cassettes laissées par une amie suicidée
+fr | para | Parc national des lacs de Plitvice | parc de Croatie aux cascades et eaux turquoises, entre Zagreb et Zadar
+fr | para | Société nationale des chemins de fer français | exploitant du TGV créé en 1937 par le regroupement des compagnies ferroviaires, Transilien et Intercités
+fr | para | États-Unis aux Jeux olympiques | palmarès de la première puissance du sport mondial dans les compétitions des cinq anneaux, natation et athlétisme
+fr | para | Xbox 360 | console de jeux de Microsoft sortie en 2005 avec Live et la manette sans fil, rivale de la PS3
+fr | para | Guichet automatique bancaire | distributeur de billets, retrait d'espèces avec carte et code
+fr | para | Marouane Fellaini | milieu belge à la coiffure afro, passé par Everton et Manchester United
+en | xl:de | William Morris | englischer Designer von Tapeten und Textilien, Dichter und Sozialist, Wortführer der Arts-and-Crafts-Bewegung
+en | xl:fr | Mercaptopurine | médicament de chimiothérapie contre la leucémie aiguë lymphoblastique et la maladie de Crohn
+en | xl:de | Pirates of the Caribbean: The Curse of the Black Pearl | Disney-Abenteuerfilm von 2003 mit Johnny Depp als Kapitän Jack Sparrow und verfluchtem Aztekengold
+en | xl:fr | Drew Carey | humoriste et animateur américain de Cleveland qui a succédé à Bob Barker dans le jeu télévisé Le Juste Prix
+en | xl:de | Chrysiridia rhipheus | tagaktiver madagassischer Schmetterling mit schillernden grünen, roten und schwarzen Flügeln aus der Familie der Uraniidae
+en | xl:fr | The Lord of the Rings: The Two Towers | deuxième volet de la trilogie de Peter Jackson tirée de Tolkien avec la bataille du gouffre de Helm et Gollum
+en | xl:de | Scott McDonald | australischer Stürmer aus Dandenong, der in England und Schottland spielte und heute an der Gold Coast trainiert
+en | xl:fr | Ricketts Glen State Park | parc naturel de Pennsylvanie avec des chutes d'eau en cascade et une forêt ancienne, à cheval sur trois comtés
+en | xl:de | Mahavatar Babaji | unsterblicher Himalaya-Yogi, der Lahiri Mahasaya den Kriya-Yoga lehrte
+en | xl:fr | Japanese aircraft carrier Kaga | porte-avions de la marine impériale reconverti d'un cuirassé, coulé à Midway en 1942
+en | xl:de | Mardi Gras | Faschingsdienstag, Karnevalsumzüge am Tag vor Aschermittwoch, besonders in New Orleans
+en | xl:fr | Toyota Yaris | citadine japonaise vendue depuis 1999, remplaçante de la Starlet
+en | xl:de | Christian democracy | politische Strömung christlich inspirierter Mitte-rechts-Parteien auf Grundlage der Katholischen Soziallehre, wie CDU und Zentrum
+en | xl:fr | Zeno of Elea | philosophe présocratique, élève de Parménide, célèbre pour ses paradoxes d'Achille et la tortue et de la flèche
+en | xl:de | 1946 California's 12th congressional district election | Wahl, bei der der spätere Präsident Nixon erstmals in den Kongress gewählt wurde und den Demokraten Voorhis schlug
+en | xl:fr | Sherman Minton | sénateur de l'Indiana devenu juge à la Cour suprême sous Truman
+en | xl:de | Afro-Cubans | Kubaner afrikanischer Abstammung, Nachkommen versklavter Westafrikaner, Santería und Rumba
+en | xl:fr | African-American Vernacular English | dialecte parlé par de nombreux Noirs aux États-Unis avec copule zéro et be d'habitude, aussi appelé ebonics
+en | xl:de | Ida Tarbell | Journalistin der Muckraker-Ära, die die Machenschaften von Standard Oil aufdeckte
+en | xl:fr | Art of the United Kingdom | peinture et sculpture produites en Grande-Bretagne depuis le XVIIIe siècle, de Hogarth à Turner et aux Young British Artists
+en | xl:de | The eclipse of Darwinism | Zeitraum um 1900, in dem viele Biologen die natürliche Selektion anzweifelten und Alternativen wie die Mutationstheorie bevorzugten
+en | xl:fr | Grand-Place | place médiévale au cœur de la capitale belge, patrimoine de l'UNESCO, avec hôtel de ville gothique et maisons des corporations
+en | xl:de | Romanesque architecture | mittelalterlicher Baustil Europas mit dicken Mauern und Rundbögen vor der Gotik
+en | xl:fr | Telephone (song) | single de Lady Gaga avec Beyoncé, clip inspiré d'une prison, extrait de The Fame Monster
+en | xl:de | Alec Baldwin | amerikanischer Schauspieler, der Jack Donaghy in einer NBC-Serie spielte und Saturday Night Live moderierte
+en | xl:fr | Apostles in the New Testament | les douze disciples choisis par Jésus et les envoyés des premières communautés chrétiennes
+en | xl:de | Insurance | Absicherung gegen finanzielle Schäden gegen Prämienzahlung durch Risikoteilung
+en | xl:fr | Women in science | chercheuses à travers l'histoire et obstacles à leur carrière académique
+en | xl:de | Battle of Karbala | Schlacht im Jahr 680 im Irak, in der Husain ibn Ali von Omaijaden-Truppen getötet wurde, Aschura-Gedenken
+en | xl:fr | Robinho | attaquant brésilien découvert par Pelé, passé par Santos, le Real Madrid et Manchester City
+en | xl:de | Northern shoveler | Schwimmente mit riesigem löffelförmigem Schnabel, Männchen mit grünem Kopf und rostbraunen Flanken
+en | xl:fr | Richard M. Daley | maire de Chicago le plus longtemps en fonction, fils d'un ancien maire, remplacé par Rahm Emanuel
+en | xl:de | European Union citizenship | Freizügigkeit und Wahlrecht für Staatsangehörige der Mitgliedsländer des Staatenbundes mit Sitz in Brüssel
+en | xl:fr | Stuxnet | ver informatique malveillant qui sabota des centrifugeuses d'enrichissement d'uranium en Iran, attribué aux États-Unis et à Israël
+en | xl:de | GarageBand | kostenloses Musikprogramm von Apple zum Komponieren und Aufnehmen auf Mac und iPad
+en | xl:fr | EgyptAir Flight 990 | avion de ligne Boeing 767 qui s'est abîmé au large de Nantucket en 1999 après avoir quitté New York pour Le Caire
+en | xl:de | Server (computing) | Rechner im Netzwerk, der Dienste für anfragende Clients bereitstellt
+en | xl:fr | Glorious Revolution | renversement de Jacques II en 1688 par Guillaume d'Orange, invité par des parlementaires anglais
+en | xl:de | SWIFT | belgische Genossenschaft, die das globale Nachrichtennetz der Banken für internationale Zahlungen betreibt, BIC-Codes
+en | xl:fr | Amen break | solo de batterie de six secondes d'un disque de soul de 1969, échantillonné sans cesse dans la jungle et le hip-hop
+de | xl:en | Das Boot (Fernsehserie) | historical drama about a German submarine crew in La Rochelle in 1942, sequel to the classic film
+de | xl:en | Safed | highest city in Israel, in Upper Galilee, centre of Jewish mysticism and Kabbalah
+de | xl:en | Thanksgiving | American harvest festival in November with turkey and pumpkin pie
+de | xl:en | Südvietnam | state with capital Saigon, backed by the US until 1975, conquered by the communist north
+de | xl:en | Universität Kassel | university in northern Hesse with a campus in Witzenhausen for organic agriculture
+de | xl:en | Gletscherschwund seit 1850 | mass loss of Alpine ice since the Little Ice Age due to global warming
+de | xl:en | Chuck (Fernsehserie) | NBC spy comedy about a nerd from an electronics store with secrets stored in his head
+de | xl:en | Hausrind | domesticated farm animal descended from the aurochs, kept for milk and meat
+de | xl:en | Republik Venedig | maritime power of the lagoon ruled by doges until Napoleon ended it in 1797, winged lion emblem
+de | xl:en | Yuppie | career-minded young city dwellers of the 1980s with status symbols like car phones and briefcases
+de | xl:en | Technische Universität Clausthal | small mining-oriented university in the Upper Harz with raw materials and energy research
+de | xl:en | Nightwish | Finnish symphonic metal band around Tuomas Holopainen with the opera singer Tarja
+de | xl:en | Das Lied der Deutschen | poem by Hoffmann von Fallersleben written on Heligoland in 1841 whose third stanza is the national anthem
+de | xl:en | Vogue (Zeitschrift) | fashion magazine published by Condé Nast with famous covers, editor Anna Wintour
+de | xl:en | San Francisco International Airport | airport of the Bay Area city of the Golden Gate Bridge, hub of United Airlines, IATA code SFO
+de | xl:en | Pfaffenhofen an der Ilm | district town in the Hallertau hop-growing region between Munich and Ingolstadt
+de | xl:en | Haarwaschmittel | shampoo, a liquid cleansing product with surfactants for the scalp, also as natural cosmetics
+de | xl:en | Barcelona | capital of Catalonia with the Sagrada Família, Gaudí and La Rambla
+de | xl:en | The Circle (2017) | film adaptation of Dave Eggers' dystopian novel about an all-powerful internet company with Emma Watson and Tom Hanks
+de | xl:en | Portland (Maine) | port city on the Atlantic coast of New England, the largest city of the lobster state
+de | xl:en | Clarence Seedorf | Dutch midfielder from Suriname who won the Champions League with Ajax, Real Madrid and AC Milan
+de | xl:en | Wolkenstein in Gröden | Ladin-speaking ski village in the South Tyrolean Dolomites at the foot of the Sassolungo, Selva
+de | xl:en | Das A-Team | 1980s action series about former Vietnam soldiers acting as mercenaries, Mr. T and Hannibal
+de | xl:en | Blues Brothers | 1980 cult comedy with two crooks in black suits and sunglasses getting a band back together for an orphanage, John Belushi
+de | xl:en | Kyros II. | founder of the Persian Achaemenid empire who conquered Babylon and let the Jews return, famous cylinder
+de | xl:en | Crailsheim | town in Hohenlohe on the Jagst river in northeast Baden-Württemberg
+de | xl:en | Oberösterreich | alpine republic's third most populous federal state with capital Linz, Salzkammergut and Mühlviertel
+de | xl:en | Zilog Z80 | 8-bit microprocessor from 1976 designed by Federico Faggin, used in the Sinclair ZX Spectrum
+de | xl:en | Taganrog | port city on the Sea of Azov, birthplace of Chekhov, in southern Russia near Rostov
+de | xl:en | Neuseeland | Pacific island nation with kiwis, Maori culture, Wellington as capital and sheep farming
+de | xl:en | Balgfrucht | dry fruit that splits open along one seam, like the follicles of star anise or larkspur
+de | xl:en | Parabel (Mathematik) | conic section, graph of a quadratic function with focus and directrix
+de | xl:en | Ermordung der Zarenfamilie | night in July 1918 in Yekaterinburg when the Bolsheviks shot Nicholas II and his children
+de | xl:en | Sergio Busquets | Spanish defensive midfielder from Sabadell, 2010 World Cup winner, long-time Barcelona player
+de | xl:en | United States Permanent Resident Card | green card, residence document for immigrants to the USA granting the right to live and work
+de | xl:en | Osterholz-Scharmbeck | district town on the edge of the Teufelsmoor north of Bremen in Lower Saxony
+de | xl:en | Olympische Sommerspiele 2008/Leichtathletik | track and field events in the Bird's Nest stadium in Beijing with Usain Bolt's world records
+de | xl:en | Deutscher Olympischer Sportbund | umbrella organisation of sports federations and state associations for elite and recreational sport, seat in Frankfurt, formed by merger of the NOK and the Sportbund in 2006
+de | xl:en | Oben | Pixar film about a widower who lifts his house with balloons and flies to South America
+de | xl:en | Boltzmann-Statistik | probability distribution of particle states depending on energy and temperature at thermal equilibrium
+fr | xl:en | Pompoko | Studio Ghibli animated film from 1994 about shape-shifting raccoon dogs fighting suburban development near Tokyo
+fr | xl:en | Serge Dassault | billionaire of the Rafale fighter jet group, owner of Le Figaro, senator and mayor of Corbeil-Essonnes, convicted of vote buying
+fr | xl:en | Jackson Pollock | American painter of drip painting and abstract expressionism, died in a car crash in 1956
+fr | xl:en | Gosford Park | 2001 ensemble murder mystery set in an English country house in the 1930s between masters and servants
+fr | xl:en | Paul Michael Glaser | American actor who played Starsky in the 1970s police series
+fr | xl:en | Tarn (rivière) | river of Occitania flowing through Albi and its gorges, tributary of the Garonne
+fr | xl:en | Raymond Poincaré | president of the French Republic during the First World War, native of Lorraine, stabilised the franc in 1926
+fr | xl:en | Anastase Ier (empereur byzantin) | Byzantine emperor from 491 to 518, former court official who married Ariadne, widow of Zeno, monetary reform
+fr | xl:en | Antoine Kombouaré | Kanak football coach, former Paris Saint-Germain defender, former coach of Toulouse and Nantes
+fr | xl:en | Patrick Drahi | French-Israeli billionaire born in Casablanca, founder of Altice, owner of SFR and BFM
+fr | xl:en | Serge Klarsfeld | lawyer and historian, Nazi hunter with his wife Beate, memory of Jewish children deported from France
+fr | xl:en | Psychologie du développement | branch studying how children and adults change cognitively and emotionally, Piaget, Vygotsky
+fr | xl:en | Acte unique européen | 1986 treaty preparing the single market without borders by 1993 and extending qualified majority voting
+fr | xl:en | ATR 72 | Franco-Italian twin-turboprop regional airliner built in Toulouse seating about 70 passengers
+fr | xl:en | Potsdam | capital of Brandenburg near Berlin, Sanssouci palace of Frederick II, 1945 conference of Truman, Stalin and Churchill
+fr | xl:en | François II (roi de France) | teenage monarch who died in 1560 after seventeen months, husband of Mary Stuart, dominated by the Guise family
+fr | xl:en | Wu Zetian | only woman to rule imperial China, founder of the Zhou dynasty in the 7th century
+fr | xl:en | Jets de Winnipeg | Manitoba ice hockey team that arrived in 2011 from Atlanta
+fr | xl:en | Kingston upon Hull | English port on the Humber estuary in East Yorkshire, UK City of Culture 2017
+fr | xl:en | Wessex | Anglo-Saxon kingdom of southern England ruled by Alfred the Great, capital Winchester
+fr | xl:en | Wolfgang Amadeus Mozart | Salzburg-born classical composer of The Magic Flute and the Requiem who died in Vienna in 1791
+fr | xl:en | Fredericton | capital of New Brunswick, Canada, on the Saint John River, formerly Sainte-Anne-des-Pays-Bas
+fr | xl:en | Oignon | bulb vegetable that makes you cry when cut, ingredient of French onion soup
+fr | xl:en | Meissen | city in Saxony on the Elbe famous for white porcelain with crossed swords
+fr | xl:en | Young Thug | Atlanta rapper with a warped voice, signed to Gucci Mane's label, YSL trial
+fr | xl:en | Matrice (mathématiques) | rectangular array of numbers in rows and columns with product, determinant and eigenvalues
+fr | xl:en | Attentats du 13 novembre 2015 en France | shootings and explosions at Paris cafes, the Bataclan theatre and near the stadium in Saint-Denis claimed by Islamic State
+fr | xl:en | Georges Lemaître | Belgian priest and astronomer who proposed the primeval atom, forerunner of the Big Bang, professor at Leuven
+fr | xl:en | Architecture néo-byzantine | 19th-century religious building style with domes and mosaics inspired by Hagia Sophia, like Sacré-Cœur in Paris
+fr | xl:en | Royaume de Hanovre | German state from 1814 to 1866 ruled by a dynasty tied to the British crown, annexed by Prussia
+fr | xl:en | Lanceur d'alerte | whistleblower, person who reveals information in the public interest about hidden abuses, such as Snowden
+fr | xl:en | Festival d'Avignon | major annual theatre gathering founded by Jean Vilar in 1947 in the courtyard of the Papal Palace
+fr | xl:en | Machine d'Anticythère | ancient bronze gear mechanism recovered from a Greek shipwreck, an astronomical calculator
+fr | xl:en | Coup d'État du 2 décembre 1851 | putsch of Louis-Napoleon Bonaparte against the Legislative Assembly opening the way to the Second Empire
+fr | xl:en | Squamata | order of scaled reptiles including lizards and snakes that shed their skin
+fr | xl:en | Cathédrale Saint-Paul de Londres | Anglican church with Christopher Wren's dome dominating the City where Charles and Diana married
+fr | xl:en | Animation en volume | frame-by-frame technique with clay figures or puppets like Wallace and Gromit
+fr | xl:en | Bayreuth | city in Upper Franconia famous for the Wagner festival on the green hill
+fr | xl:en | Darío Benedetto | Argentine centre-forward of Boca Juniors who also played for Marseille
+fr | xl:en | Palais de Buckingham | official London residence of the British monarch with changing of the guard and famous balcony
