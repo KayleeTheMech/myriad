@@ -1,0 +1,60 @@
+# Settings of the curated gateway node (high-trust subset). A MYRIAD_* variable of the same name
+# without the prefix, uppercased, beats the file. Every value here is the built-in default. Plugin
+# tables are TOML-only; the enabled set lives in this file.
+
+data_dir = "data/gateway-node"
+federation_bind = "127.0.0.1:29180"
+# Optional directory joined onto a plugin's relative script path (e.g. /usr/local/lib/myriad/plugins).
+# plugin_dir = ""
+rate_per_key = "2,10"
+rate_per_ip = "4,20"
+rate_unknown_keys = "10,30"
+# Global ceiling (milliseconds) on the whole plugin phase of one search. A plugin with a larger
+# timeout_ms is cut earlier by this limit; partial results are ignored.
+hard_limit_ms = 3000
+
+[plugins.arxiv]
+command = ["python3", "plugins/arxiv.py"]
+enabled = true
+timeout_ms = 2000
+rate_per_plugin = "2,5"
+max_results = 50
+rank_weight = 0.7
+language_bias = ["en"]
+
+[plugins.ccc]
+command = ["python3", "plugins/ccc.py"]
+enabled = true
+timeout_ms = 1000
+rate_per_plugin = "2,5"
+max_results = 50
+rank_weight = 1.0
+language_bias = ["en", "de"]
+
+[plugins.crossref]
+command = ["python3", "plugins/crossref.py"]
+enabled = true
+timeout_ms = 2000
+rate_per_plugin = "2,5"
+max_results = 50
+rank_weight = 0.7
+language_bias = ["en"]
+
+[plugins.europepmc]
+command = ["python3", "plugins/europepmc.py"]
+enabled = true
+timeout_ms = 2000
+rate_per_plugin = "2,5"
+max_results = 50
+rank_weight = 0.7
+language_bias = ["en"]
+
+[plugins.openalex]
+command = ["python3", "plugins/openalex.py"]
+enabled = true
+timeout_ms = 2000
+rate_per_plugin = "2,5"
+max_results = 50
+rank_weight = 0.7
+language_bias = ["en"]
+

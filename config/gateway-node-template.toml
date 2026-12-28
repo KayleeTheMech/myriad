@@ -1,0 +1,23 @@
+# Template for a gateway node's config. A MYRIAD_* variable of the same name without the prefix,
+# uppercased, beats the file. The plugin section below is an EXAMPLE ONLY.
+# Plugin tables are TOML-only; the enabled set lives in each plugin's `enabled` flag.
+
+data_dir = "data/gateway-node"
+federation_bind = "127.0.0.1:29180"
+# Optional directory joined onto a plugin's relative script path (e.g. /usr/local/lib/myriad/plugins).
+# plugin_dir = ""
+rate_per_key = "2,10"
+rate_per_ip = "4,20"
+rate_unknown_keys = "10,30"
+# Global ceiling (milliseconds) on the whole plugin phase of one search. A plugin with a larger
+# timeout_ms is cut earlier by this limit; partial results are ignored.
+hard_limit_ms = 3000
+
+[plugins.hn]
+command = ["python3", "plugins/hn.py"]
+enabled = true
+timeout_ms = 1000
+rate_per_plugin = "2,5"
+max_results = 50
+rank_weight = 1.0
+language_bias = []
