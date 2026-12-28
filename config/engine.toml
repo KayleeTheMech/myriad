@@ -1,0 +1,151 @@
+# The engine's settings (D0090). Each key is a MYRIAD_* variable without the prefix, lowercase;
+# a variable of the same name beats this file. Every value here is the built-in default.
+
+# Services and storage
+
+# The index's public search and stats.
+index_url = "http://localhost:29171"
+# The crawler, for the re-fetch check of peer results (POST /verify).
+crawler_url = "http://localhost:29172"
+# Node key, peers.json, users.json, invites.json, local.json and the filters' cache.
+data_dir = "data"
+# The user API, for the node's own services (web, index and crawler polling /filters, the
+# crawler's POST /crawl/share, the filters service); never published (D0011).
+bind = "0.0.0.0:29173"
+# The federation listener, for other nodes.
+federation_bind = "0.0.0.0:29174"
+
+# Federation
+
+# Peers as "url trust [key]", trust high, low or community (no key; needs root); the key pins
+# the peer's public key.
+# peers = ["http://engine-2:29174 high <public key>"]
+# Who may query this node: anyone, or peers (keys in peers or peers.json only).
+answer_from = "anyone"
+# Rate limits as "per second,burst": per requesting key, per remote address, and one bucket
+# for all keys not in the peer list. A peer over a limit answers 429 and the asking node stops
+# asking it for 10 s.
+rate_per_key = "2,10"
+# Searches this node sends to each peer, "per second,burst"; keep it under the peers' rate_per_key
+# (info polls, crawl offers and evidence share that budget). Past it a search goes without the peer.
+peer_search_rate = "1,8"
+rate_per_ip = "4,20"
+rate_unknown_keys = "10,30"
+# Account requests (register, login, storage, recertify, password) per client address in a minute.
+# Raise it only when many devices share one address (a carrier or office NAT).
+account_per_minute = 30
+# How long a search waits for each peer, and for all of them.
+peer_timeout_ms = 800
+federation_timeout_ms = 1500
+# Reciprocal rank fusion weights of the local index and of high- and low-trust peers.
+rrf_weight_local = 1.0
+rrf_weight_high = 1.0
+rrf_weight_low = 0.5
+# Share of a page's best score added per extra source that returned it.
+merge_source_bonus = 0.1
+# Rank merged results by how their title matches the query (exact, all words, rest) before the
+# fusion score (docs/design-ranking.md); false keeps fusion alone.
+match_classes = true
+# Low-trust results shown at most, when low-trust peers are asked.
+low_trust_shown = 5
+# Peer answers are cached in memory per query and peer for this long.
+remote_cache_ttl_secs = 600
+# Re-fetch checks of peer results per minute, at most.
+refetch_per_min = 10
+# Three failed checks in a row suspend a peer for this long.
+peer_suspend_secs = 86400
+# Score factors for pages of the filters a search chooses to favor and disfavor, applied to peer
+# results; keep them equal to the index's.
+favor_multiplier = 1.5
+disfavor_multiplier = 0.3
+# Search switch defaults: no peer requests at all; also ask low-trust peers.
+local_only = false
+query_low_trust = false
+# Addresses or CIDR networks (no host names) allowed to name the client in X-Forwarded-For, on
+# both listeners: the TLS proxy before the federation port, the web before the user API.
+# trusted_proxies = ["10.99.21.5", "10.99.21.10"]
+# For a node whose federation port is only reached through the proxy (the systemd congress role): refuse
+# with 503 a federation request that comes without a real client address from a trusted proxy.
+# Needs trusted_proxies. /health and the user API are not affected.
+# require_proxy = false
+# Addresses or networks that are never a client when require_proxy is on (a container gateway, a host
+# bridge); loopback is always refused.
+# refused_clients = ["172.17.0.1"]
+# The node's own services, exact addresses (no range) that need no client address when require_proxy is
+# on: a request from one without X-Forwarded-For is internal and not counted per address. The service's
+# own address and a gateway are refused.
+# internal_clients = ["127.0.0.1"]
+
+# Snippets
+
+# Peer snippets are cut to this many characters at a word boundary.
+snippet_max_chars = 160
+
+# Filters
+
+# Subscribed filters as "url key use": block for a block filter; label, favor or disfavor for a
+# label filter that a search without a choice leaves alone, favors or disfavors.
+# subscriptions = ["https://filters.example:29175/filters/slop <filters key> block"]
+# How often each subscribed filter is polled for a new release.
+subscription_poll_secs = 600
+# Subscribed filters at most, configured and followed from hosts together; labels a host adds
+# are followed up to this number.
+max_filters = 32
+# Filters one user may subscribe to on their own (label filters only, never block).
+max_user_filters = 20
+# Distinct filters the node holds for all its users together (apart from max_filters).
+max_user_filters_node = 100
+
+# What anonymous visitors may leave on the node (PQ33). At a cap the oldest visitor entry goes;
+# users' own overrides and queues stay. About 1.5 MB of local.json at the caps with short page ids.
+# Local overrides in all (a new tag is refused when only users' are left):
+max_overrides = 2000
+# Visitors' tag queues, and the tags in all of them together:
+max_visitor_queues = 500
+max_queued_tags = 5000
+# Allowlisted pages:
+max_allowlist = 2000
+# Filters one user may hold whose host is outside the trusted network (counted within max_user_filters);
+# 0 turns the feature off for new subscriptions.
+outside_filters_per_user = 5
+# Whether such a filter's host may be on a loopback, private or link-local address (testbeds, LANs).
+outside_filters_private_hosts = false
+# Previews and subscriptions that fetch such a host: per user and for the whole node, per hour.
+outside_fetches_per_user_hour = 20
+outside_fetches_per_hour = 200
+# How often the filters users subscribe to are fetched, in whole hours (at least 1).
+user_filter_poll_hours = 1
+# Host labels never followed, by name or as "<host key>/<name>".
+# excluded_labels = ["transphobic", "<host key>/slop"]
+# This node's own filters service, where the engine fetches its signed index from; the index names
+# the filters this node hosts.
+# hosted_filters_url = "http://filters-1:29175"
+# The URL of that filters service peers are told, when hosted_filters_url is an internal address
+# (compose/hosting.yml sets it); unset, hosted_filters_url is told. Both are scheme, host and port
+# only: a path is refused, as the two are mapped onto each other by origin.
+# public_filters_url = "https://node.example.org:29175"
+# Largest label tier fetched, in bytes.
+label_tier_max_bytes = 2_000_000
+# A high-trust peer's search names the filters it favors and disfavors; one this node does not hold
+# is fetched from a filters host it trusts for the filter's key, at most one new filter per this many
+# seconds, node-wide.
+peer_filter_fetch_secs = 20
+# Filters fetched that way kept in memory (each up to label_tier_max_bytes, held again by the
+# index); the least recently used goes.
+peer_filters_max = 16
+
+# Community (one-level pyramid)
+
+# The root's federation URL and key; the engine whose key it is issues node certificates and
+# the revocation list.
+# root = "http://engine-1:29174 <root public key>"
+# How often a member node fetches the root's revocation list.
+root_poll_secs = 600
+# Seconds the followed holder of a block filter stays silent before the engine follows the next
+# holder in the root's order.
+holder_silence_secs = 21600
+
+# Tagger accounts
+
+# Offer users to keep their encrypted tagger key on this node.
+key_storage = false
