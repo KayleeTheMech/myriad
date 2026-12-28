@@ -11,10 +11,12 @@ use axum::{
 
 use crate::{config::Config, render::render};
 
-/// The operator's own links, from `MYRIAD_PROJECT_URL` and `MYRIAD_OPERATOR_CONTACT`.
+/// The operator's own links and About text, from `MYRIAD_PROJECT_URL`, `MYRIAD_OPERATOR_CONTACT` and
+/// `MYRIAD_ABOUT_TEXT`.
 pub(crate) struct Footer {
     project_url: Option<String>,
     contact: Option<String>,
+    about: Vec<String>,
 }
 
 impl Footer {
@@ -22,6 +24,7 @@ impl Footer {
         Footer {
             project_url: config.project_url.clone(),
             contact: config.operator_contact.clone(),
+            about: paragraphs(config.about_text.as_deref().unwrap_or_default()),
         }
     }
 }
@@ -43,6 +46,21 @@ pub(crate) async fn footer_scope(
 /// The project link's target; `None` hides the link.
 pub(crate) fn project_url() -> Option<String> {
     FOOTER.try_with(|f| f.project_url.clone()).ok().flatten()
+}
+
+/// The paragraphs of the operator's About text; empty shows the built-in description.
+pub(crate) fn about_paragraphs() -> Vec<String> {
+    FOOTER.try_with(|f| f.about.clone()).unwrap_or_default()
+}
+
+/// Splits `text` at blank lines, so a paragraph may be wrapped over several lines in the settings file.
+fn paragraphs(text: &str) -> Vec<String> {
+    let lines: Vec<&str> = text.lines().map(str::trim).collect();
+    lines
+        .split(|line| line.is_empty())
+        .filter(|block| !block.is_empty())
+        .map(|block| block.join(" "))
+        .collect()
 }
 
 /// The operator's contact as text; `None` hides it.
@@ -83,4 +101,18 @@ pub(crate) async fn about(State(state): State<crate::state::AppState>) -> Respon
             defaults_known: defaults.is_some(),
         },
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::paragraphs;
+
+    #[test]
+    fn blank_lines_split_the_about_text_and_wrapped_lines_join() {
+        assert_eq!(
+            paragraphs("\nOne,\r\nwrapped.\r\n \r\n\r\nTwo.\n"),
+            ["One, wrapped.", "Two."]
+        );
+        assert!(paragraphs(" \n ").is_empty());
+    }
 }

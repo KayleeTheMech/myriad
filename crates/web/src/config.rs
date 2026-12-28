@@ -43,6 +43,8 @@ pub struct Config {
     pub project_url: Option<String>,
     /// The operator's contact (an address, a URL or a line of text) in the footer; `None` hides it.
     pub operator_contact: Option<String>,
+    /// The operator's description on the About page, paragraphs split by blank lines; `None` shows the built-in one.
+    pub about_text: Option<String>,
     /// Leading zero bits of a first "Index your webpage" challenge; each is double the work.
     pub submit_bits: u32,
     /// Accepted submissions per client address (IPv6 per /64) in an hour.
@@ -95,6 +97,7 @@ impl Config {
             tag_probation_days: tags::probation_days(&v)?,
             project_url,
             operator_contact: v.optional("MYRIAD_OPERATOR_CONTACT"),
+            about_text: v.optional("MYRIAD_ABOUT_TEXT"),
             submit_bits: whole("MYRIAD_SUBMIT_BITS", 19, 32)? as u32,
             submit_per_hour: whole("MYRIAD_SUBMIT_PER_HOUR", 3, 1_000)? as usize,
             submit_per_day: whole("MYRIAD_SUBMIT_PER_DAY", 50, 100_000)? as usize,

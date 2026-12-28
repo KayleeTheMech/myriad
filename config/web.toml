@@ -76,6 +76,13 @@ disk_warn_bytes = 2000000000
 # project_url = "https://github.com/..."
 # How to reach the operator (an e-mail address, a web address or a line of text); unset hides it.
 # operator_contact = "ops@example.org"
+# The description on the About page, as plain text with blank lines between paragraphs; unset shows the
+# built-in one.
+# about_text = """
+# First paragraph.
+#
+# Second paragraph.
+# """
 
 # Search
 

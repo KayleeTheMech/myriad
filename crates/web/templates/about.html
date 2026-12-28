@@ -4,9 +4,14 @@
 
 {% block content %}
   <h2>About this project</h2>
+  {% set paragraphs = crate::footer::about_paragraphs() %}
+  {% if paragraphs.is_empty() %}
   <p>Collective of Myriads is an experiment in decentralized search. Every node keeps its own index and crawler, and nodes answer each other's queries, so no single operator holds the whole index.</p>
   <p>Shared filters (bloom filters of labelled sources) let people favor, disfavor or hide kinds of pages such as SEO spam or AI-generated text, and tag pages themselves. Which filters apply is the searcher's choice.</p>
   <p>It is unfinished software run by volunteers: results may be few, wrong or gone tomorrow.</p>
+  {% else %}
+  {% for paragraph in paragraphs %}<p>{{ paragraph }}</p>{% endfor %}
+  {% endif %}
   <p>Own a website? <a href="/submit">Index your webpage</a> to add it to this node's crawl.</p>
   {% if let Some(url) = crate::footer::project_url() %}<p>Source and documentation: <a href="{{ url }}">{{ url }}</a></p>{% endif %}
 {% endblock %}
