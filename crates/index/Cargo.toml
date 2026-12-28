@@ -1,0 +1,29 @@
+[package]
+name = "index"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+axum.workspace = true
+common.workspace = true
+reqwest.workspace = true
+serde.workspace = true
+# The slop counts' file.
+serde_json.workspace = true
+tantivy.workspace = true
+# The edit-distance search of "did you mean" over the term dictionary's FST.
+levenshtein_automata.workspace = true
+tantivy-fst.workspace = true
+# time for the filter poll of the engine; sync for the semaphore that bounds searches.
+tokio = { workspace = true, features = ["time", "sync"] }
+tracing.workspace = true
+
+[dev-dependencies]
+common = { workspace = true, features = ["test-support"] }
+proptest.workspace = true
+tempfile.workspace = true
+
+[lints]
+workspace = true

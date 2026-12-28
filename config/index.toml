@@ -1,0 +1,62 @@
+# The index's settings (D0090). Each key is a MYRIAD_* variable without the prefix, lowercase;
+# a variable of the same name beats this file. Every value here is the built-in default.
+
+# Service and storage
+
+# The public and private index and slop-counts.json.
+data_dir = "data"
+# The index API, for the crawler and the engine only; never published.
+bind = "0.0.0.0:29171"
+# Below this many free bytes the index logs a warning (once) and the maintainer dashboard shows one;
+# the web reads the same setting. 0 turns it off.
+disk_warn_bytes = 2000000000
+
+# Ingest and snippets
+
+# The node's snippet cap in characters (D0006); a page's max-snippet can only lower it.
+snippet_max_chars = 160
+# Pending pages that make a commit before the interval is up.
+index_commit_pages = 100
+# Longest time an ingested page waits for its commit, and so for being searchable.
+index_commit_interval_ms = 2000
+
+# Ranking
+
+# Score factor of a page in a favor filter, and in a disfavor filter.
+favor_multiplier = 1.5
+disfavor_multiplier = 0.3
+# p of the adjacency penalty: a page's score times (1 - p) to the power of its host's slop share.
+adjacency_penalty = 0.5
+# Link signals (D0042), off by default, public index only: the words of links to a page are
+# searchable for it, and a page linked from more other hosts scores up to
+# 1 + w * ln(1 + hosts) times its score (hosts counted up to 64; w from 0 to 1, 0 is off).
+anchor_text = false
+linking_hosts_boost = 0.0
+# Pages whose incoming links are kept in memory while either is on (about 600 bytes each).
+link_targets = 50000
+# "Did you mean" (D0042), on by default, public index only: a search with fewer than three
+# matching pages carries a corrected query from the index's own words.
+did_you_mean = true
+# URL words, off by default: the words of a page's host and path are searchable for it (boost 0.5
+# against 2 for a title word); pages ingested before it was turned on lack them until revisited.
+url_words = false
+
+# Search load
+
+# Searches running at once, on both indexes; one more is answered 503 at once, not queued.
+index_max_searches = 32
+# Share of those slots, 0, 20, 40, 60, 80 or 100 per cent, that only this node's own private
+# searches may use; they also take free shared slots. 0: none reserved.
+local_search_reserve_percent = 0
+
+# The engine's filters
+
+# The engine's user API, for the favor and disfavor filters and the block releases; unset, the
+# index applies no filters. The three settings below apply only with it.
+# engine_url = "http://localhost:29173"
+# Seconds between polls of the engine's filters.
+# filter_poll_secs = 60
+# The crawler's wait for its first poll; accepted here, as the parser is shared, and unused.
+# filter_wait_secs = 60
+# Largest label-tier filter file taken, in bytes.
+# label_tier_max_bytes = 2000000
