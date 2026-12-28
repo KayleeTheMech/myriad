@@ -1,0 +1,59 @@
+docs/history/**
+# Rust build output. Cargo.lock stays committed: these are binaries, and image builds use --locked.
+/target/
+**/*.rs.bk
+*.pdb
+
+# Local runtime data: search indexes (tantivy), crawl frontiers, peer lists, filter releases
+/data/
+/var/
+*.tantivy-meta.lock
+
+# Test bed inputs and generated sites (Wikipedia dumps, ZIM files, generated mock servers)
+/crates/testbed/data/
+/crates/testbed/generated/
+/testbed-data/
+*.zim
+*.xml.bz2
+*.ndjson.gz
+
+# Secrets: node and tagger signing keys, local environment
+*.key
+*.secret
+# Compose node keys and their public halves, from `make keys` (D0011)
+/keys/
+*.minisign
+.env
+.env.*
+!.env.example
+
+# Local config overrides; the committed defaults live next to them
+*.local.toml
+docker-compose.override.yml
+
+# Logs, profiling and coverage
+*.log
+perf.data*
+flamegraph*.svg
+/coverage/
+*.profraw
+*.profdata
+lcov.info
+
+# Firefox extension build output (planned after M1)
+/extension/dist/
+/extension/web-ext-artifacts/
+node_modules/
+
+# Editors and OS. JetBrains keeps its own .idea/.gitignore, so shared .idea files stay tracked.
+.vscode/
+*.swp
+*~
+.DS_Store
+Thumbs.db
+
+# Claude Code local settings
+.claude/settings.local.json
+
+# Run logs and retired process documents; kept locally, never published
+/docs/history/
