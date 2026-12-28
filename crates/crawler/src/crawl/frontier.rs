@@ -90,8 +90,18 @@ impl Frontier {
     /// A link of a new domain is dropped once `max_domains` are held, rather than left without a
     /// count, which would read as 0 hops; and a domain is held only once a link of it is queued.
     pub(super) fn push_hopped(&mut self, url: Url, depth: u32, domain: &str, hops: u32) {
+        self.push_reached(url, depth, domain, hops, false);
+    }
+
+    /// Queues a seed found during the crawl ahead of all waiting links, so a submitted page is fetched next.
+    /// Of several seeds, the last one added goes first.
+    pub(super) fn push_seed(&mut self, url: Url, domain: &str) {
+        self.push_reached(url, 0, domain, 0, true);
+    }
+
+    fn push_reached(&mut self, url: Url, depth: u32, domain: &str, hops: u32, first: bool) {
         if self.max_hops.is_none() {
-            self.push(url, depth);
+            self.push_unseen(url, depth, first);
             return;
         }
         let known = self.hops.contains_key(domain);
@@ -99,23 +109,27 @@ impl Frontier {
             self.dropped_full += 1;
             return;
         }
-        if self.push(url, depth) || known {
+        if self.push_unseen(url, depth, first) || known {
             self.reach(domain, hops);
         }
     }
 
-    /// Queues a link not seen before; a link of a busy host is parked at once, so one page full
-    /// of its links fills no more than its share. A link dropped for a full frontier is not
-    /// marked as seen, so a later page can queue it again.
-    /// Whether the link was queued or parked.
+    /// Queues a link without a domain hop count, for tests.
+    #[cfg(test)]
     pub(super) fn push(&mut self, url: Url, depth: u32) -> bool {
+        self.push_unseen(url, depth, false)
+    }
+
+    /// Queues or parks a link not seen before and returns whether it did; a busy host's links are parked at once.
+    /// A link dropped for a full frontier is not marked as seen, so a later page can queue it again.
+    fn push_unseen(&mut self, url: Url, depth: u32, first: bool) -> bool {
         let Ok(id) = common::canonical_page_id(url.as_str()) else {
             return false;
         };
         if self.seen.contains(&id) {
             return false;
         }
-        self.enqueue(url, depth, &id)
+        self.enqueue(url, depth, &id, first)
     }
 
     /// Queues a page of the index for its revisit, at depth 0, seen or not. `None` if the
@@ -133,7 +147,7 @@ impl Frontier {
             }
             self.hops.insert(domain, max);
         }
-        self.enqueue(url, 0, &id).then_some(new)
+        self.enqueue(url, 0, &id, false).then_some(new)
     }
 
     /// The next link to fetch, and whether its task holds the host's turn. A host whose
@@ -145,7 +159,7 @@ impl Frontier {
         while let Some((url, depth)) = self.queue.pop_front() {
             let host = url.host_str().unwrap_or_default().to_owned();
             if self.busy.contains(&host) {
-                if !self.park(url, depth) {
+                if !self.park(url, depth, false) {
                     self.count_waiting(&host, false);
                 }
                 continue;
@@ -180,7 +194,7 @@ impl Frontier {
     }
 
     /// Queues or parks `url` and marks `id` seen; false if it was dropped.
-    fn enqueue(&mut self, url: Url, depth: u32, id: &str) -> bool {
+    fn enqueue(&mut self, url: Url, depth: u32, id: &str, first: bool) -> bool {
         if self.queue.len() + self.parked_len >= self.max_queued {
             if self.dropped_full == 0 {
                 tracing::warn!("frontier full: new links are dropped (MYRIAD_MAX_QUEUED_LINKS)");
@@ -190,8 +204,13 @@ impl Frontier {
         }
         self.seen.insert(id);
         let host = url.host_str().unwrap_or_default().to_owned();
-        let queued = if self.busy.contains(&host) {
-            self.park(url, depth)
+        // A seed for a host with parked links goes to the head of them.
+        // One of the host's links is then queued or in flight, and releases the seed when done.
+        let queued = if self.busy.contains(&host) || (first && self.parked.contains_key(&host)) {
+            self.park(url, depth, first)
+        } else if first {
+            self.queue.push_front((url, depth));
+            true
         } else {
             self.queue.push_back((url, depth));
             true
@@ -220,16 +239,19 @@ impl Frontier {
         }
     }
 
-    /// Parks a link of a busy host, or drops it if the host has `max_parked` waiting; false if
-    /// dropped. A dropped link stays seen.
-    fn park(&mut self, url: Url, depth: u32) -> bool {
+    /// Parks a busy host's link; false if dropped because `max_parked` are waiting. A dropped link stays seen.
+    /// A seed (`first`) goes ahead of the parked links and is never dropped here.
+    fn park(&mut self, url: Url, depth: u32, first: bool) -> bool {
         let host = url.host_str().unwrap_or_default();
         let waiting = self.parked.entry(host.to_owned()).or_default();
-        if waiting.len() >= self.max_parked {
+        if first {
+            waiting.push_front((url, depth));
+        } else if waiting.len() >= self.max_parked {
             self.dropped_parked += 1;
             return false;
+        } else {
+            waiting.push_back((url, depth));
         }
-        waiting.push_back((url, depth));
         self.parked_len += 1;
         true
     }

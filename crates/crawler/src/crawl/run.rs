@@ -120,7 +120,7 @@ impl Crawler {
                 for seed in found {
                     stopped.remove(seed.host_str().unwrap_or_default());
                     let domain = domain_key(seed.host_str().unwrap_or_default());
-                    frontier.push_hopped(seed, 0, &domain, 0);
+                    frontier.push_seed(seed, &domain);
                 }
             }
             while tasks.len() < workers

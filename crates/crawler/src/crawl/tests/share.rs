@@ -184,6 +184,34 @@ fn loaded_frontier() -> Frontier {
     frontier
 }
 
+/// A submitted page is fetched before earlier links, also on a host with a fetch running or a link just released.
+/// Of two submitted pages, the later one goes first.
+#[test]
+fn a_seed_goes_ahead_of_every_waiting_link() {
+    let take = |frontier: &mut Frontier| frontier.next(|_| true).unwrap().0.to_string();
+    let mut frontier = loaded_frontier();
+    frontier.push_seed(url("http://new.test/a"), "new.test");
+    assert_eq!(take(&mut frontier), "http://new.test/a");
+
+    for released in [false, true] {
+        let mut frontier = loaded_frontier();
+        let running = url("http://h0.test/0");
+        if released {
+            frontier.done(&running, true);
+        }
+        frontier.push_seed(url("http://h0.test/first"), "h0.test");
+        frontier.push_seed(url("http://h0.test/second"), "h0.test");
+        if released {
+            // The released link takes the host's turn, and the seeds follow it.
+            assert_eq!(take(&mut frontier), "http://h0.test/3");
+        }
+        frontier.done(&running, true);
+        assert_eq!(take(&mut frontier), "http://h0.test/second");
+        frontier.done(&running, true);
+        assert_eq!(take(&mut frontier), "http://h0.test/first");
+    }
+}
+
 fn waiting_links(frontier: &Frontier) -> (Vec<String>, usize, Vec<(String, u32)>) {
     let queued = frontier.queue.iter().map(|(url, _)| url.to_string());
     let mut waiting: Vec<_> = frontier.waiting.clone().into_iter().collect();
