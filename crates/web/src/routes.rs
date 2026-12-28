@@ -15,7 +15,7 @@ use crate::{
         LUCIDE_SVG, STYLE_CSS, SUBMIT_JS, SVG, TAG_VECTORS_JSON, TAGGER_JS, TAGGING_JS,
         VECTORS_HTML, VECTORS_JS, asset,
     },
-    display, filters, footer, maintainer, peers, search,
+    display, filters, footer, images, maintainer, peers, search,
     state::AppState,
     submit, subscribe, tagging,
 };
@@ -51,6 +51,7 @@ pub(crate) fn router(state: AppState) -> Router {
         .route("/peers", get(peers::peers_page))
         // Footer pages
         .route("/about", get(footer::about))
+        .route("/images/{name}", get(images::image))
         .route(
             "/submit",
             get(submit::form).merge(post(submit::submit).layer(

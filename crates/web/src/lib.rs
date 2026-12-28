@@ -11,6 +11,7 @@ mod filter_info;
 mod filters;
 mod footer;
 mod format;
+mod images;
 mod maintainer;
 mod notice;
 mod peers;

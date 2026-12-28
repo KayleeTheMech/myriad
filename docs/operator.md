@@ -596,7 +596,8 @@ Every web page has a footer (`crates/web/src/footer.rs`, `templates/base.html`):
 |---|---|---|
 | `MYRIAD_PROJECT_URL` | `project_url` | the project's page, linked as "Project on GitHub"; `http://` or `https://` only, anything else stops the web at startup; unset or blank hides the link |
 | `MYRIAD_OPERATOR_CONTACT` | `operator_contact` | how to reach the operator: a web address links as is, an e-mail address (an `@`, no space) becomes a `mailto:` link, anything else shows as text; unset or blank hides it |
-| `MYRIAD_ABOUT_TEXT` | `about_text` | replaces the description on the About page; plain text, blank lines between paragraphs; unset or blank shows the built-in one. The links to `/submit` and the project stay |
+| `MYRIAD_ABOUT_HTML` | `about_html` | replaces the description on the About page with this HTML, rendered unescaped; the content security policy blocks scripts, inline styles and outside resources. Unset or blank shows the built-in one; the links to `/submit` and the project stay |
+| `MYRIAD_IMAGES_DIR` | `images_dir` | a folder of your own png, jpg, gif, webp and svg files, read at startup and served publicly at `/images/<name>`, for use in `about_html`; at most 32 files of 1 MiB; a missing folder or a larger set stops the web at startup; unset or blank serves none |
 | `MYRIAD_SUBMIT_BITS` | `submit_bits` | leading zero bits of a first challenge, 1 to 32, default 19; each bit doubles the work. About 0.5 s on a new Mac, assuming 1 million hashes a second in the browser (measured only under node, not in a browser) |
 | `MYRIAD_SUBMIT_PER_HOUR` | `submit_per_hour` | accepted submissions per client address (IPv6 per /64) in an hour, 1 to 1,000, default 3 |
 | `MYRIAD_SUBMIT_PER_DAY` | `submit_per_day` | accepted submissions on the whole node in a day, 1 to 100,000, default 50 |

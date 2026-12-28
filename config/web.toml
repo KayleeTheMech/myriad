@@ -76,13 +76,15 @@ disk_warn_bytes = 2000000000
 # project_url = "https://github.com/..."
 # How to reach the operator (an e-mail address, a web address or a line of text); unset hides it.
 # operator_contact = "ops@example.org"
-# The description on the About page, as plain text with blank lines between paragraphs; unset shows the
-# built-in one.
-# about_text = """
-# First paragraph.
-#
-# Second paragraph.
+# The description on the About page, as HTML rendered unescaped; unset shows the built-in one. The content
+# security policy blocks scripts, inline styles and anything loaded from elsewhere.
+# about_html = """
+# <p>First paragraph.</p>
+# <p>Second paragraph with a <a href="https://example.org/">link</a>.</p>
 # """
+# A folder of your own images (png, jpg, gif, webp, svg; at most 32 of 1 MiB), read at startup and served at
+# /images/<name>, so about_html can show one: <img src="/images/contact.png" alt="Contact">. Unset serves none.
+# images_dir = "/etc/myriad/images"
 
 # Search
 

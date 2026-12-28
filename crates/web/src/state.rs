@@ -20,6 +20,7 @@ use crate::{
     csrf, display,
     filter_info::{FilterInfo, filters_path},
     footer::Footer,
+    images::Images,
     maintainer::auth::Maintainer,
     session,
     stats::{StatTile, stat_tiles},
@@ -87,6 +88,8 @@ pub(crate) struct AppState {
     pub(crate) tag_probation_days: Option<u32>,
     /// The footer's operator links.
     pub(crate) footer: Arc<Footer>,
+    /// The operator's images, read once at startup.
+    pub(crate) images: Arc<Images>,
     /// "Index your webpage": the challenge signer and what correct answers recorded.
     pub(crate) submissions: Arc<Submissions>,
 }
@@ -148,6 +151,10 @@ impl AppState {
             display_titles: config.display_titles,
             tag_probation_days: config.tag_probation_days,
             footer: Arc::new(Footer::new(config)),
+            images: Arc::new(match &config.images_dir {
+                Some(dir) => Images::load(std::path::Path::new(dir))?,
+                None => Images::default(),
+            }),
             submissions: Arc::new(Submissions::new(config)?),
         })
     }
