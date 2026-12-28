@@ -1,0 +1,69 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/common",
+    "crates/index",
+    "crates/crawler",
+    "crates/engine",
+    "crates/web",
+    "crates/testbed",
+    "crates/filters",
+    "crates/gateway-node",
+]
+
+[workspace.package]
+edition = "2024"
+license = "GPL-3.0-only"
+publish = false
+
+[workspace.dependencies]
+common = { path = "crates/common" }
+# The services' state documents (`common::store`); the bundled SQLite needs a C compiler to build.
+rusqlite = { version = "0.41", features = ["bundled"] }
+axum = "0.8"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "signal"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# `charset` decodes non-UTF-8 pages by their declared encoding instead of lossy UTF-8 (C1 deviation).
+reqwest = { version = "0.13", default-features = false, features = ["json", "rustls", "charset"] }
+askama = "0.16"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+url = "2.5"
+psl = "2.1"
+proptest = "1.12"
+tantivy = "0.27"
+# The edit-distance search of "did you mean" over the term dictionary's FST; the versions tantivy uses.
+levenshtein_automata = "0.2"
+tantivy-fst = "0.5"
+scraper = "0.29"
+# scraper's parser, the version scraper uses: the crawler parses through a depth guard (S2R-1).
+html5ever = "0.40"
+whatlang = "0.18"
+# PDF text, metadata and link annotations, pure Rust; it re-exports lopdf's `Document`. flate2 is the
+# bounded inflate that pre-checks a PDF's streams, with the backend lopdf already uses.
+pdf-extract = "0.12"
+flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
+texting_robots = "0.2"
+governor = "0.10"
+tempfile = "3.27"
+# Safe `statvfs` for the data directory's free space (`common::disk`); already in the tree through tantivy.
+rustix = { version = "1.1", default-features = false, features = ["fs", "std"] }
+sha2 = "0.11"
+ed25519-dalek = "3.0"
+base64 = "0.23"
+getrandom = "0.4"
+# The Snowball stemmers tantivy uses; the crawler's re-fetch check stems with the same ones (D0064).
+frostem = { version = "1.20260821", default-features = false, features = ["english", "german", "french"] }
+hmac = "0.13"
+# Parses the services' configuration files (D0090); already in the tree through proc-macro-crate.
+toml_edit = { version = "0.25", default-features = false, features = ["parse"] }
+# Test-only HTTPS servers under a self-signed certificate; aws-lc-rs is the provider reqwest's rustls uses.
+rcgen = { version = "0.14", default-features = false, features = ["aws_lc_rs"] }
+tokio-rustls = { version = "0.26", default-features = false, features = ["aws_lc_rs"] }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }

@@ -1,0 +1,45 @@
+# cargo-deny: `make deny` locally, the `deny` job in CI.
+
+[advisories]
+# Unmaintained crates warn instead of failing, yanked ones fail.
+unmaintained = "workspace"
+yanked = "deny"
+
+[licenses]
+# Permissive licences compatible with the project's GPL-3.0.
+allow = [
+    "MIT",
+    "MIT-0",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-3-Clause",
+    "BSL-1.0",
+    "CC0-1.0",
+    "ISC",
+    "Unicode-3.0",
+    "Unlicense",
+    "Zlib",
+    # Mozilla's CA root list, data shipped by webpki-roots
+    "CDLA-Permissive-2.0",
+]
+confidence-threshold = 0.9
+# MPL-2.0 is weak copyleft, so it is allowed per crate, never globally: scraper's CSS selector stack (D0008).
+exceptions = [
+    { allow = ["MPL-2.0"], crate = "selectors" },
+    { allow = ["MPL-2.0"], crate = "cssparser" },
+    { allow = ["MPL-2.0"], crate = "cssparser-macros" },
+    { allow = ["MPL-2.0"], crate = "dtoa-short" },
+]
+
+# The workspace crates themselves (GPL-3.0-only, publish = false) are not dependencies.
+[licenses.private]
+ignore = true
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+allow-wildcard-paths = true
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
