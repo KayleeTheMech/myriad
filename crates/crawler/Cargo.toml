@@ -1,0 +1,36 @@
+[package]
+name = "crawler"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+axum.workspace = true
+common.workspace = true
+flate2.workspace = true
+frostem.workspace = true
+governor.workspace = true
+pdf-extract.workspace = true
+html5ever.workspace = true
+reqwest.workspace = true
+scraper.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+# Only its query grammar: the re-fetch reads a query exactly as the index's parser does.
+tantivy.workspace = true
+texting_robots.workspace = true
+# sync for the robots.txt cache, time for tests; both already enabled through reqwest.
+tokio = { workspace = true, features = ["sync", "time"] }
+tracing.workspace = true
+url.workspace = true
+whatlang.workspace = true
+
+[dev-dependencies]
+common = { workspace = true, features = ["test-support"] }
+proptest.workspace = true
+rcgen.workspace = true
+tokio-rustls.workspace = true
+
+[lints]
+workspace = true

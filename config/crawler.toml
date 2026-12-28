@@ -1,0 +1,123 @@
+# The crawler's settings (D0090). Each key is a MYRIAD_* variable without the prefix, lowercase;
+# a variable of the same name beats this file. Every value here is the built-in default.
+
+# Services
+
+# The index the crawler posts pages to.
+index_url = "http://localhost:29171"
+# The crawler's own API (/status, /health, /verify, /seeds).
+bind = "0.0.0.0:29172"
+# volunteered-seeds.txt: sites people submitted through the web's "Index your webpage".
+data_dir = "data"
+# Volunteered seeds kept at most; further submissions are refused (503).
+max_volunteered_seeds = 10000
+# The engine whose block filters the crawler follows; unset, no block filters apply.
+# engine_url = "http://localhost:29173"
+# How often the engine's filters are polled, and how long the first poll is retried before the
+# crawls start (0 tries once). Used only with engine_url.
+filter_poll_secs = 60
+filter_wait_secs = 60
+# Seeds offered to the high-trust peers' split (docs/design-crawl-shares.md); needs engine_url.
+# The crawl takes only the share the engine names. Unset: the node takes no part.
+# shared_seeds = "https://de.wikipedia.org/wiki/Wikipedia:Hauptseite"
+# The index size the offer announces, in pages; nothing enforces it. Unset: no limit announced.
+# share_max_index_pages = 100000
+# Size cap of one label tier's files, as the engine checks them.
+label_tier_max_bytes = 2000000
+
+# What to crawl
+
+# Public seeds; the public crawl follows links from them. Unset, there is no public crawl.
+# seeds = ["https://example.org/"]
+# Private seeds on the operator's own network; that crawl stays on their hosts and goes to the
+# private index.
+# private_seeds = ["http://nas.local/"]
+# Contact named in the user agent, so a site operator can reach whoever runs the crawl.
+# crawler_contact = "https://example.org/crawler"
+
+# Pace
+
+# Response bytes per second of both crawls together, in KiB.
+bandwidth_kbps = 256
+# Wait between two requests to one host; 0 turns it off unless robots.txt asks for a delay.
+host_interval_ms = 1000
+# Cap on a robots.txt Crawl-delay.
+max_crawl_delay_secs = 60
+# Concurrent fetches of the public and of the private crawl.
+public_workers = 8
+private_workers = 1
+# Continuous crawl: fetch a page again once its last fetch is older than this many seconds,
+# conditionally (ETag, Last-Modified); the public crawl then never finishes. 0 lets it finish.
+revisit_interval_s = 0
+# Time limits per fetch: waiting on the server, and the whole fetch from request to last byte.
+server_timeout_secs = 60
+fetch_timeout_secs = 90
+
+# Limits
+
+# Fetches per host and per registrable domain, redirects, errors and refusals included,
+# robots.txt not. "unlimited" lifts the limit (make live-demo does).
+max_pages_per_host = 500
+max_pages_per_domain = 2000
+# Link hops from a seed; 0 fetches only the seeds, "unlimited" follows links at any depth.
+max_depth = 5
+# Domain hops from the seeds' domains: a link to another registrable domain is one hop, a link
+# within a domain none. 0 stays on the seeds' domains; "unlimited" (the default) follows every domain.
+# max_site_hops = "unlimited"
+# Hosts one crawl fetches from; further hosts are refused.
+max_hosts = 100000
+# Links waiting in one crawl's frontier; further links are dropped.
+max_queued_links = 100000
+# Links one crawl remembers as seen; the oldest are forgotten beyond it.
+max_seen_links = 1000000
+# Origins whose robots.txt is cached.
+robots_cache_origins = 1000
+# Elements a page may nest; the page is cut before the first deeper one.
+max_nesting = 512
+# Read PDFs like pages; false skips application/pdf like any other non-HTML type and sets up no parse slot.
+crawl_pdf = true
+# PDFs are read like pages. Bytes above which a PDF response is skipped (HTML stays at 2 MiB).
+max_pdf_bytes = 8388608
+# Seconds one PDF gets to be read, waiting for the one parse at a time included; a slower one is skipped.
+pdf_parse_secs = 30
+
+# Address ranges (D0019)
+
+# Public IP-literal hosts the public crawl may fetch.
+# ip_allowlist = ["203.0.113.7"]
+# Private ranges both crawls treat as public (RFC 1918 at /16 or narrower, fc00::/7 at /48
+# or narrower).
+# local_cidrs = ["10.99.0.0/24"]
+# When set, the only addresses the public crawl connects to, local ranges included.
+# allow_cidrs = ["151.216.0.0/16"]
+# Host names the public crawl also connects to outside allow_cidrs; ".example.org" stands for
+# example.org and its subdomains. Deny ranges still win; no effect without allow_cidrs.
+# allow_hosts = ["example.org", ".example.net"]
+# Never connected to by either crawl; wins over allow and local ranges.
+# deny_cidrs = ["198.51.100.0/24"]
+# A file of deny ranges, one per line; '#' and ';' start a comment (Spamhaus DROP format).
+# deny_cidrs_file = "/etc/myriad/drop.txt"
+# Seed scan (off unless scan_cidrs is set): TCP connects to these IPv4 ranges' web ports to find
+# hosts no page links to. Only inside allow_cidrs and outside the deny ranges, and only with
+# the network operators' consent.
+# scan_cidrs = ["151.216.0.0/16"]
+scan_ports = [80, 443]
+# Connects per second, evenly spaced (at most 1000); seconds between passes; the largest scan
+# accepted.
+scan_rate = 20
+scan_interval_s = 21600
+scan_max_addresses = 1048576
+# Accept any server certificate (self-signed, expired, another name): anyone on the network
+# path can then answer in a host's name. Never for the real web.
+accept_unverified_tls = false
+
+# Crawl preferences
+
+# Domain ids fetched in both crawls; unset allows every domain.
+# allow_domains = ["example.org"]
+# Domain ids never fetched; wins over allow_domains.
+# deny_domains = ["example.com"]
+# Languages ingested, of en, de, fr, other; unset ingests every language.
+# languages = ["en", "de"]
+# Ingest peer results that pass the re-fetch check into the public index.
+enrich_from_peers = false
