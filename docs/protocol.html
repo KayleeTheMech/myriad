@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Collective of Myriads protocol, illustrated</title>
+<style>
+:root{--bg:#fff;--fg:#1b1b1b;--muted:#4a4f57;--line:#2b2f36;--soft:#eaf0f7;--warn:#fff1c7;--accent:#0a4f9e;--rule:#c9d0da}
+@media (prefers-color-scheme:dark){
+:root{--bg:#14171c;--fg:#e9ebee;--muted:#aeb4bd;--line:#c9cfd8;--soft:#222a35;--warn:#3d3414;--accent:#8cc0ff;--rule:#3a424e}
+}
+*{box-sizing:border-box}
+html{font-size:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:1rem/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:52rem;margin:0 auto;padding:1rem 1rem 3rem}
+h1{font-size:1.8rem;line-height:1.2;margin:1rem 0 .5rem}
+h2{font-size:1.35rem;margin:2.5rem 0 .5rem;padding-top:.5rem;border-top:2px solid var(--rule)}
+h3{font-size:1.05rem;margin:1.5rem 0 .3rem}
+a{color:var(--accent)}
+code{font:.9em ui-monospace,Menlo,Consolas,monospace;background:var(--soft);padding:0 .25em;border-radius:3px}
+.note{border:2px solid var(--line);border-left-width:8px;background:var(--soft);padding:.6rem .9rem;margin:1rem 0}
+.draft{border:2px dashed var(--line);background:var(--warn);padding:.6rem .9rem;margin:1rem 0}
+.draft strong:first-child,.note strong:first-child{text-transform:uppercase;font-size:.8rem;letter-spacing:.05em}
+nav ol{padding-left:1.3rem;margin:.3rem 0}
+figure{margin:1.2rem 0}
+figcaption{font-size:.9rem;color:var(--muted);margin-top:.3rem}
+.fig{overflow-x:auto;border:1px solid var(--rule);border-radius:4px;padding:.4rem;-webkit-overflow-scrolling:touch}
+.fig svg{display:block;width:100%;min-width:600px;height:auto}
+table{border-collapse:collapse;width:100%;margin:.8rem 0;font-size:.95rem}
+th,td{border:1px solid var(--rule);padding:.3rem .5rem;text-align:left;vertical-align:top}
+th{background:var(--soft)}
+ul{padding-left:1.3rem}
+li{margin:.2rem 0}
+svg text{fill:var(--fg);font:14px/1.2 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+svg .sm{font-size:13px}
+svg .bd{font-weight:700}
+svg .m{text-anchor:middle}
+svg .e{text-anchor:end}
+svg .mo{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}
+svg .bx{fill:var(--soft);stroke:var(--line);stroke-width:1.5}
+svg .th{stroke-width:4}
+svg .da{stroke-dasharray:7 4}
+svg .fr{fill:none;stroke:var(--muted);stroke-width:1.2}
+svg .wn{fill:var(--warn)}
+svg .pl{fill:var(--bg);stroke:var(--line);stroke-width:1.5}
+svg .ln{stroke:var(--line);stroke-width:1.7;fill:none}
+svg .ld{stroke-dasharray:6 4}
+svg .mk{fill:var(--line)}
+svg .gd{stroke:var(--muted);stroke-width:1;stroke-dasharray:3 5}
+@media (max-width:40rem){h1{font-size:1.5rem}}
+@media print{
+:root{--bg:#fff;--fg:#000;--muted:#333;--line:#000;--soft:#f0f0f0;--warn:#e8e8e8;--accent:#000;--rule:#888}
+body{font-size:10.5pt}
+main{max-width:none;padding:0}
+.fig{overflow:visible;border:none}
+.fig svg{min-width:0}
+figure,table,.note,.draft{break-inside:avoid}
+h2{break-after:avoid}
+a{color:#000}
+}
+</style>
+</head>
+<body>
+<main>
+
+<h1>The Collective of Myriads protocol, illustrated</h1>
+<p>Federated search. Every node keeps its own index and asks other nodes for help. Shared filters mark pages that are
+slop, trustworthy, or something else. This page shows how nodes talk to each other. It is an overview, not the
+specification.</p>
+
+<div class="note"><strong>Names and ports.</strong> The protocol was renamed on 2026-10-31: what was called a list (slop,
+useful, ...) is a <strong>filter</strong>, the Bloom file of a release is at <code>/filters/{filter}/bloom</code>, and
+the ports are new (web 8080, behind a reverse proxy on 443; index 29171, crawler 29172, engine user API 29173,
+federation 29174, filters public 29175, filters maintainer 29176). Older text uses the old
+names. Genuine lists stay lists: revocation list, peer list, allowlist.</div>
+
+<div class="draft"><strong>Draft.</strong> Protocol version 1 is a draft. Changes still go into version 1 until
+contributors have reviewed it and signed it off. Until then nodes of different builds can be incompatible, and a
+community is recreated together. Places on this page that are draft, unverified or open are marked the same way.</div>
+
+<nav aria-label="Contents">
+<ol>
+<li><a href="#node">A node and its services</a></li>
+<li><a href="#trust">Trust: root, members, taggers</a></li>
+<li><a href="#search">A federated search</a></li>
+<li><a href="#vote">A vote's path</a></li>
+<li><a href="#release">A filter release and its subscribers</a></li>
+<li><a href="#holders">Holders and succession</a></li>
+<li><a href="#open">What is still open</a></li>
+<li><a href="#more">Where to read more</a></li>
+</ol>
+</nav>
+
+<h3>Words used</h3>
+<ul>
+<li><strong>Node</strong>: one installation. Its <strong>engine</strong> speaks the protocol with other nodes.</li>
+<li><strong>Filter</strong>: a published set of pages or domains built from votes, shipped as a Bloom filter.
+Its <strong>use</strong> is <code>block</code>, <code>favor</code>, <code>disfavor</code> or <code>label</code>.</li>
+<li><strong>Root</strong>: the one engine that signs node certificates. <strong>Member</strong>: a node with such a
+certificate.</li>
+<li><strong>Tagger</strong>: a person voting on pages. Their key lives in their browser. The <strong>issuer</strong> is
+the node that certified that key.</li>
+<li><strong>Holder</strong>: a filters service that publishes a block filter.</li>
+</ul>
+
+<h2 id="node">1 A node and its services</h2>
+<p>A node is five small services. Visitors reach only the web. Other nodes reach two ports: the engine's federation
+port and, on a node that hosts filters, the public port of the filters service. Everything else stays inside.</p>
+<p>Ports marked "inside" check nobody. They rely on the node's own network and on being bound to
+<code>127.0.0.1</code> or a private network. Outside ports are often published through a reverse proxy that adds TLS. The
+signed requests are the same over plain HTTP or TLS. Deployments differ in what they publish.</p>
+
+<figure>
+<div class="fig">
+<svg viewBox="0 0 720 440" role="img" aria-labelledby="t1 d1">
+<title id="t1">One node: services, ports, outside and inside</title>
+<desc id="d1">A frame labelled one node holds web on port 8080, an engine with two ports, a user API on 29173 marked inside and a federation port 29174 marked outside, an index on 29171 and a crawler on 29172 both inside, and a filters service with a public port 29175 marked outside and a maintainer port 29176 marked inside. Outside the frame, a visitor's browser reaches the web through a reverse proxy on 443, other nodes' engines call the federation port, and anyone who fetches releases calls the public filters port. Outside ports have a thick solid border; inside ports have a dashed border.</desc>
+<defs><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="mk"/></marker></defs>
+<rect class="fr" x="190" y="6" width="522" height="428" rx="8"/>
+<text class="sm bd" x="200" y="24">One node</text>
+<rect class="bx" x="8" y="40" width="150" height="56" rx="6"/>
+<text class="m bd" x="83" y="62">Visitor's browser</text>
+<text class="m sm" x="83" y="82">443, reverse proxy</text>
+<rect class="bx" x="8" y="180" width="150" height="56" rx="6"/>
+<text class="m bd" x="83" y="202">Other nodes</text>
+<text class="m sm" x="83" y="222">signed requests</text>
+<rect class="bx" x="8" y="330" width="150" height="56" rx="6"/>
+<text class="m bd" x="83" y="352">Anyone</text>
+<text class="m sm" x="83" y="372">fetches releases</text>
+<rect class="bx th" x="215" y="40" width="130" height="50" rx="6"/>
+<text class="m bd" x="280" y="62">web</text>
+<text class="m sm" x="280" y="80">8080, outside</text>
+<rect class="bx da" x="215" y="110" width="130" height="50" rx="6"/>
+<text class="m bd" x="280" y="132">index</text>
+<text class="m sm" x="280" y="150">29171, inside</text>
+<rect class="bx da" x="215" y="240" width="130" height="50" rx="6"/>
+<text class="m bd" x="280" y="262">crawler</text>
+<text class="m sm" x="280" y="280">29172, inside</text>
+<rect class="fr" x="400" y="30" width="290" height="176" rx="6"/>
+<text class="bd" x="412" y="50">engine</text>
+<text class="sm" x="470" y="50">searches, merges, tags</text>
+<rect class="bx da" x="415" y="62" width="260" height="42" rx="5"/>
+<text class="m" x="545" y="80">user API 29173</text>
+<text class="m sm" x="545" y="97">inside</text>
+<rect class="bx th" x="415" y="146" width="260" height="46" rx="5"/>
+<text class="m" x="545" y="166">federation 29174</text>
+<text class="m sm" x="545" y="183">outside, every request signed</text>
+<rect class="fr" x="400" y="248" width="290" height="170" rx="6"/>
+<text class="bd" x="412" y="268">filters service</text>
+<text class="sm" x="525" y="268">if the node hosts any</text>
+<rect class="bx th" x="415" y="288" width="260" height="46" rx="5"/>
+<text class="m" x="545" y="308">public 29175</text>
+<text class="m sm" x="545" y="325">outside, signed releases</text>
+<rect class="bx da" x="415" y="352" width="260" height="46" rx="5"/>
+<text class="m" x="545" y="372">maintainer 29176</text>
+<text class="m sm" x="545" y="389">inside, bearer token</text>
+<path class="ln" d="M158 66H213" marker-end="url(#a1)"/>
+<path class="ln" d="M345 70L413 80" marker-end="url(#a1)"/>
+<path class="ln" d="M415 100L347 132" marker-start="url(#a1)" marker-end="url(#a1)"/>
+<path class="ln" d="M415 125L347 262" marker-start="url(#a1)" marker-end="url(#a1)"/>
+<path class="ln" d="M280 240V162" marker-end="url(#a1)"/>
+<path class="ln ld" d="M430 206V286" marker-start="url(#a1)" marker-end="url(#a1)"/>
+<text class="sm" x="442" y="240">releases in, tags out</text>
+<path class="ln" d="M158 208L413 168" marker-end="url(#a1)"/>
+<path class="ln" d="M158 358L413 316" marker-end="url(#a1)"/>
+</svg>
+</div>
+<figcaption>Thick solid border: reachable from outside. Dashed border: inside the node. Arrows show who calls whom: the engine asks the index to search and the crawler to spot-check, and both poll the engine's filters, so those arrows point both ways.</figcaption>
+</figure>
+
+<table>
+<tr><th>Service</th><th>Does</th></tr>
+<tr><td>web</td><td>Search page, tagging forms, account pages. The browser talks only to it.</td></tr>
+<tr><td>index</td><td>Full-text index, one public and one private. The private one is never reachable from federation.</td></tr>
+<tr><td>crawler</td><td>Fetches pages within a bandwidth limit and posts them to the index. Re-fetches a page to spot-check a peer.</td></tr>
+<tr><td>engine</td><td>Searches the index and the peers, merges, applies filters, queues votes, keeps certificates.</td></tr>
+<tr><td>filters</td><td>Collects votes, forms verdicts, signs releases of filters. Runs on a node that hosts filters.</td></tr>
+</table>
+
+<h2 id="trust">2 Trust: root, members, taggers</h2>
+<p>Trust has one level of depth. One engine is the <strong>root</strong>. It signs <strong>node certificates</strong>.
+A node with one is a <strong>member</strong>. A member's own engine certifies the keys of its users. Those
+<strong>tagger</strong> keys are made in the browser and never leave it. Whoever certifies a key is its
+<strong>issuer</strong>. A node without a certificate can still be a peer: its key is pinned in the node's settings.</p>
+
+<figure>
+<div class="fig">
+<svg viewBox="0 0 720 390" role="img" aria-labelledby="t2 d2">
+<title id="t2">Who certifies whom</title>
+<desc id="d2">A community root at the top signs node certificates for three member nodes below it. Members certify tagger keys held in browsers, shown below two of the members. The root also signs a revocation list that members poll.</desc>
+<defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="mk"/></marker></defs>
+<rect class="bx th" x="235" y="10" width="250" height="64" rx="6"/>
+<text class="m bd" x="360" y="36">Community root</text>
+<text class="m sm" x="360" y="57">one engine; signs node certificates</text>
+<rect class="bx da" x="525" y="10" width="185" height="64" rx="6"/>
+<text class="m bd" x="617" y="36">Revocation list</text>
+<text class="m sm" x="617" y="57">signed by the root</text>
+<path class="ln ld" d="M485 42H523" marker-end="url(#a2)"/>
+<rect class="bx" x="20" y="150" width="190" height="64" rx="6"/>
+<text class="m bd" x="115" y="176">Member node A</text>
+<text class="m sm" x="115" y="197">node certificate</text>
+<rect class="bx" x="265" y="150" width="190" height="64" rx="6"/>
+<text class="m bd" x="360" y="176">Member node B</text>
+<text class="m sm" x="360" y="197">node certificate</text>
+<rect class="bx" x="510" y="150" width="190" height="64" rx="6"/>
+<text class="m bd" x="605" y="176">Member node C</text>
+<text class="m sm" x="605" y="197">node certificate</text>
+<path class="ln" d="M300 74L130 148" marker-end="url(#a2)"/>
+<path class="ln" d="M360 74V148" marker-end="url(#a2)"/>
+<path class="ln" d="M420 74L590 148" marker-end="url(#a2)"/>
+<text class="sm" x="370" y="104">node certificate,</text>
+<text class="sm" x="370" y="121">valid 30 days</text>
+<rect class="bx" x="20" y="290" width="190" height="64" rx="6"/>
+<text class="m bd" x="115" y="316">Tagger's browser key</text>
+<text class="m sm" x="115" y="337">kept in the browser</text>
+<rect class="bx" x="510" y="290" width="190" height="64" rx="6"/>
+<text class="m bd" x="605" y="316">Tagger's browser key</text>
+<text class="m sm" x="605" y="337">kept in the browser</text>
+<path class="ln" d="M115 214V288" marker-end="url(#a2)"/>
+<path class="ln" d="M605 214V288" marker-end="url(#a2)"/>
+<text class="sm" x="125" y="244">tagger certificate,</text>
+<text class="sm" x="125" y="261">valid 90 days, signed by A</text>
+<text class="sm" x="615" y="244">issuer: the node</text>
+<text class="sm" x="615" y="261">that certified</text>
+<text class="sm" x="615" y="278">the key</text>
+<text class="sm" x="270" y="376">Members poll the revocation list from the root every 10 minutes.</text>
+</svg>
+</div>
+<figcaption>Certificates run downward. The revocation list runs from the root to members.</figcaption>
+</figure>
+
+<h3>Joining by invite, and revocation</h3>
+<p>The root's operator makes a single-use invite code and hands it over outside the protocol. The new node presents
+the code once and receives a node certificate. Afterwards it polls the root. The same poll renews the certificate when
+fewer than 7 days remain. Revoking a key puts it on the revocation list. A revoked member gets a refusal (410) whose
+body the root signed for that member and that request. The member accepts it as proof only if the signature
+verifies. Everyone keeps the last list if the root is silent. That fails open.</p>
+
+<figure>
+<div class="fig">
+<svg viewBox="0 0 720 400" role="img" aria-labelledby="t3 d3">
+<title id="t3">Joining, polling, renewal and revocation</title>
+<desc id="d3">A sequence between a new or member node on the left and the root on the right. First the node posts its key and an invite code to the certificates route and receives a node certificate. Then it polls the revocation route with its certificate and receives a signed revocation list, plus a new certificate when it asks for renewal. Finally, once its key is revoked, the same poll is answered with a 410 whose body the root signed.</desc>
+<defs><marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="mk"/></marker></defs>
+<rect class="bx" x="40" y="8" width="200" height="40" rx="6"/>
+<text class="m bd" x="140" y="33">New or member node</text>
+<rect class="bx th" x="480" y="8" width="200" height="40" rx="6"/>
+<text class="m bd" x="580" y="33">Root (federation 29174)</text>
+<path class="gd" d="M140 48V392M580 48V392"/>
+<text class="m sm" x="360" y="72">Invite code: made at the root, handed over by hand</text>
+<text class="sm" x="150" y="104">1 POST /federation/certificates</text>
+<text class="sm" x="150" y="121">node key + invite code, signed</text>
+<path class="ln" d="M140 130H578" marker-end="url(#a3)"/>
+<text class="sm" x="150" y="160">2 node certificate (signed by the root)</text>
+<path class="ln" d="M580 169H142" marker-end="url(#a3)"/>
+<text class="sm" x="150" y="204">3 POST /federation/revocations, every 10 min</text>
+<text class="sm" x="150" y="221">certificate attached; renew set when under 7 days left</text>
+<path class="ln" d="M140 230H578" marker-end="url(#a3)"/>
+<text class="sm" x="150" y="260">4 signed revocation list (+ fresh certificate on renew)</text>
+<path class="ln" d="M580 269H142" marker-end="url(#a3)"/>
+<text class="sm" x="150" y="304">5 the same poll, after the key is revoked</text>
+<path class="ln" d="M140 313H578" marker-end="url(#a3)"/>
+<text class="sm" x="150" y="340">6 410, body signed by the root for this member</text>
+<text class="sm" x="150" y="357">and this request; the member stops using its certificate</text>
+<path class="ln ld" d="M580 366H142" marker-end="url(#a3)"/>
+</svg>
+</div>
+<figcaption>Steps 1 and 2 happen once. Steps 3 and 4 repeat. Steps 5 and 6 happen only after revocation.</figcaption>
+</figure>
+
+<p>Tagger certificates never travel over federation. They come from the user's own node when the user registers
+with an invite code, and a user can replace a key. The root's list carries the hashes of replaced tagger keys.</p>
+<div class="draft"><strong>Draft or open.</strong> A node that finds a <code>community</code> peer checks the peer's
+certificate (in its info answer) against the address it dials. That check is covered by unit tests only, and no
+shipped deployment configures such peers yet. Whether a root should dial a joining node's address back is an open
+question.</div>
+
+<h2 id="search">3 A federated search</h2>
+<p>The visitor's engine asks its own index and, in parallel, its peers. Each request to a peer is signed with the
+node's key. A peer answers from its public index only, never from the private one.</p>
+
+<figure>
+<div class="fig">
+<svg viewBox="0 0 720 525" role="img" aria-labelledby="t4 d4">
+<title id="t4">Engine A fans a search out to its peers</title>
+<desc id="d4">A visitor sends a query to engine A. Engine A asks its own public index and in parallel two high-trust peers, B and C, always, and a low-trust peer, D, only when the visitor ticks the low-trust box. Every request carries the headers Myriad-Key, Myriad-Signature and Myriad-Protocol 1. High-trust peers also receive the favor and disfavor filters of the search. Each peer answers with up to 100 results and, if it received filters, a report. Engine A merges the answers and spot-checks one result through its own crawler.</desc>
+<defs><marker id="a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="mk"/></marker></defs>
+<rect class="bx" x="10" y="190" width="95" height="50" rx="6"/>
+<text class="m bd" x="57" y="212">Visitor</text>
+<text class="m sm" x="57" y="230">query</text>
+<rect class="bx" x="150" y="130" width="175" height="170" rx="6"/>
+<text class="m bd" x="237" y="153">Engine A</text>
+<text class="m sm" x="237" y="178">1 ask index and peers</text>
+<text class="m sm" x="237" y="198">   in parallel</text>
+<text class="m sm" x="237" y="222">2 merge the answers</text>
+<text class="m sm" x="237" y="246">3 spot-check one result</text>
+<text class="m sm" x="237" y="270">4 show the top 20</text>
+<path class="ln" d="M105 215H148" marker-end="url(#a4)"/>
+<rect class="bx" x="150" y="350" width="175" height="50" rx="6"/>
+<text class="m bd" x="237" y="372">Own public index</text>
+<text class="m sm" x="237" y="390">top 100 hits</text>
+<path class="ln" d="M237 300V348" marker-start="url(#a4)" marker-end="url(#a4)"/>
+<rect class="bx" x="10" y="330" width="125" height="70" rx="6"/>
+<text class="m bd" x="72" y="352">Own crawler</text>
+<text class="m sm" x="72" y="370">re-fetches one</text>
+<text class="m sm" x="72" y="387">peer result</text>
+<path class="ln ld" d="M170 300L100 328" marker-end="url(#a4)"/>
+<rect class="bx th" x="470" y="20" width="240" height="72" rx="6"/>
+<text class="m bd" x="590" y="42">Peer B, high trust</text>
+<text class="m sm" x="590" y="62">always asked</text>
+<text class="m sm" x="590" y="80">gets query and filters</text>
+<rect class="bx th" x="470" y="120" width="240" height="72" rx="6"/>
+<text class="m bd" x="590" y="142">Peer C, high trust</text>
+<text class="m sm" x="590" y="162">always asked</text>
+<text class="m sm" x="590" y="180">gets query and filters</text>
+<rect class="bx da" x="470" y="220" width="240" height="72" rx="6"/>
+<text class="m bd" x="590" y="242">Peer D, low trust</text>
+<text class="m sm" x="590" y="262">only if "low trust" is ticked</text>
+<text class="m sm" x="590" y="280">gets the query only</text>
+<path class="ln" d="M325 160L468 58" marker-start="url(#a4)" marker-end="url(#a4)"/>
+<path class="ln" d="M325 200L468 156" marker-start="url(#a4)" marker-end="url(#a4)"/>
+<path class="ln ld" d="M325 240L468 256" marker-start="url(#a4)" marker-end="url(#a4)"/>
+<text class="sm" x="470" y="316">Two-way arrows: signed request</text>
+<text class="sm" x="470" y="334">and signed answer.</text>
+<text class="sm" x="470" y="356">With "local only" no peer is asked.</text>
+<rect class="bx" x="10" y="425" width="345" height="88" rx="6"/>
+<text class="bd" x="22" y="445">Every request</text>
+<text class="sm" x="22" y="465">headers: Myriad-Key, Myriad-Signature</text>
+<text class="sm" x="22" y="482">(over the exact body bytes), Myriad-Protocol: 1</text>
+<text class="sm" x="22" y="500">body: query, sent_at, nonce, to (peer's key)</text>
+<rect class="bx" x="365" y="425" width="345" height="88" rx="6"/>
+<text class="bd" x="377" y="445">Every answer</text>
+<text class="sm" x="377" y="465">same headers; the answer echoes the nonce</text>
+<text class="sm" x="377" y="482">up to 100 results: title, url, snippet, rank</text>
+<text class="sm" x="377" y="500">plus a filters report, if filters were sent</text>
+</svg>
+</div>
+<figcaption>Dashed border: asked only on request. Thick border: always asked.</figcaption>
+</figure>
+
+<h3>What a peer checks first</h3>
+<p>A peer checks the request in this order and stops at the first failure. Each refusal is a bare status without a body.</p>
+<ol>
+<li>Per-address rate limit (429).</li>
+<li><code>Myriad-Protocol</code> equals the peer's own major, now 1 (426). A missing header counts as different.</li>
+<li>Signature over the body is valid (401).</li>
+<li>The body parses, the nonce has 16 bytes (400), <code>sent_at</code> is within 60 s (401).</li>
+<li><code>to</code>, if present, is this peer's key (421), so a request cannot be replayed to another node.</li>
+<li>The nonce was not seen in the last few minutes (401).</li>
+<li>The signer is not suspended and, if the node answers only known keys, is known (403). The default answers anyone with a key.</li>
+<li>Per-key rate limit (429).</li>
+</ol>
+
+<h3>How the asking engine reads an answer</h3>
+<ul>
+<li>It waits at most 1.5 seconds per peer. An unreachable, slow or rate-limiting peer is skipped for 30 s, doubling up to 1 hour.</li>
+<li>It drops results without a usable page id, cuts titles and snippets, and never trusts a rank better than the position.</li>
+<li>A low-trust peer configured without a key has its key saved from its first valid answer (trust on first use). A different key later is a mismatch.</li>
+<li>One random result per answer is re-fetched by the engine's own crawler. A failure halves that peer's weight. Three
+in a row suspend it for a day.</li>
+<li>A peer on another protocol major shows as "incompatible" and nothing is read from it.</li>
+</ul>
+
+<h3>How results merge</h3>
+<p>The engine fuses all rankings by weighted reciprocal rank fusion with a small bonus for every extra source that
+returned the same page. Favored pages come before pages that are not favored. The visitor sees the top 20. Pages that
+only low-trust peers returned appear in a separate section. Filters then badge results, and block filters apply
+(section 5).</p>
+
+<h3>Filters sent to high-trust peers, and the report</h3>
+<p>A search can favor or disfavor chosen filters. Only high-trust peers receive them, each as the key that signs its
+releases plus its name, at most 32. The peer then ranks its top 100 with exactly those filters, which adds recall. The
+filters of a user who subscribed outside the trusted network are never sent. The peer answers with a report of what it
+applied and what it skipped and why.</p>
+
+<figure>
+<div class="fig">
+<svg viewBox="0 0 720 352" role="img" aria-labelledby="t5 d5">
+<title id="t5">Filters named in a search and the peer's report</title>
+<desc id="d5">Three boxes left to right. Engine A sends favor and disfavor filters, each as key and name, to a high-trust peer. The peer resolves each filter in order: its own release, a copy it cached, a user's filter it holds from a trusted origin, a fetch from a trusted origin, otherwise skipped. The peer answers with a list of applied filters and a list of skipped filters with a reason. A below shows counts only.</desc>
+<defs><marker id="a5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="mk"/></marker></defs>
+<rect class="bx" x="8" y="20" width="200" height="150" rx="6"/>
+<text class="bd" x="20" y="44">A sends</text>
+<text class="sm" x="20" y="68">filters: {</text>
+<text class="sm" x="20" y="88">  favor: [F1, F2],</text>
+<text class="sm" x="20" y="108">  disfavor: [F3] }</text>
+<text class="sm" x="20" y="132">each filter is</text>
+<text class="sm" x="20" y="150">signing key + name</text>
+<rect class="bx" x="250" y="20" width="240" height="190" rx="6"/>
+<text class="bd" x="270" y="44">B resolves each, in turn</text>
+<text class="sm" x="270" y="68">1 its own filter, same key</text>
+<text class="sm" x="270" y="88">2 a copy it cached for peers</text>
+<text class="sm" x="270" y="108">3 a user's filter from a trusted</text>
+<text class="sm" x="270" y="126">   origin</text>
+<text class="sm" x="270" y="148">4 a background fetch, from an</text>
+<text class="sm" x="270" y="166">   origin B trusts for that key</text>
+<text class="sm" x="270" y="190">else: skipped</text>
+<rect class="bx" x="520" y="20" width="192" height="190" rx="6"/>
+<text class="bd" x="530" y="44">B answers</text>
+<text class="sm" x="530" y="68">applied: [F1, F3]</text>
+<text class="sm" x="530" y="88">skipped: [F2, reason]</text>
+<text class="sm" x="530" y="112">reasons:</text>
+<text class="sm" x="530" y="130">rate_limit, fetching,</text>
+<text class="sm" x="530" y="148">not_in_index, unknown_host,</text>
+<text class="sm" x="530" y="166">fetch_failed, not_held</text>
+<path class="ln" d="M208 95H248" marker-end="url(#a5)"/>
+<path class="ln" d="M490 115H518" marker-end="url(#a5)"/>
+<rect class="bx da" x="8" y="236" width="704" height="104" rx="6"/>
+<text class="sm" x="20" y="260">A shows counts only (sent, applied, skipped per reason) and never a filter's name,</text>
+<text class="sm" x="20" y="278">because the peers page may be public.</text>
+<text class="sm" x="20" y="298">A peer of an earlier build ignores the filters and sends no report: A shows "not reported".</text>
+<text class="sm" x="20" y="318">B starts at most one new fetch per 20 s.</text>
+<text class="sm" x="20" y="334">Only a high-trust signer gets more than B's own filters.</text>
+</svg>
+</div>
+<figcaption>A peer never gets an address from the request. It fetches only from origins it already trusts for that key.</figcaption>
+</figure>
+<div class="note"><strong>Privacy.</strong> A peer sees the query text. A high-trust peer also sees which filters the
+search favors and disfavors, and can link one visitor's queries by that set. This is accepted and documented.</div>
+<div class="draft"><strong>Draft.</strong> The filters in a search are part of protocol 1 while it is a draft, with no
+version bump. Older builds ignore them.</div>
+
+<h2 id="vote">4 A vote's path</h2>
+<p>A user clicks a label on a result. The click becomes a signed tag, then a vote at a filter's holder, then maybe a
+verdict, then part of the next release. The tag carries no user name. The issuer node can link a user to a key. Node 1,
+if it is also the holder, can link that key to its votes.</p>
+
+<figure>
+<div class="fig">
+<svg viewBox="0 0 720 560" role="img" aria-labelledby="t6 d6">
+<title id="t6">From a click to a release</title>
+<desc id="d6">Eight steps from top to bottom. One: the browser signs the tag with the tagger key. Two: the user's engine applies a local override at once and holds the tag for 15 seconds. Three: after the hold and with consent, the engine forwards the tag to the filter's holder, signed with the node key. Four: the filters service checks sender, certificate chain and revocation. Five: votes are tallied per page, counted per issuer. Six, a draft step: an evidence check that the page exists. Seven: a verdict. Eight: a release, a signed manifest and a Bloom file.</desc>
+<defs><marker id="a6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="mk"/></marker></defs>
+<circle class="pl" cx="30" cy="33" r="14"/><text class="m bd" x="30" y="38">1</text>
+<rect class="bx" x="60" y="10" width="330" height="46" rx="6"/>
+<text class="bd" x="72" y="30">Browser signs the tag</text><text class="sm" x="72" y="48">with the tagger key</text>
+<text class="sm" x="405" y="28">tag: page or domain id, filter,</text><text class="sm" x="405" y="46">direction, day; plus certificate</text>
+<path class="ln" d="M225 56V72" marker-end="url(#a6)"/>
+<circle class="pl" cx="30" cy="97" r="14"/><text class="m bd" x="30" y="102">2</text>
+<rect class="bx" x="60" y="74" width="330" height="46" rx="6"/>
+<text class="bd" x="72" y="94">Voter's engine holds it 15 s</text><text class="sm" x="72" y="112">local override applies at once</text>
+<text class="sm" x="405" y="92">cancel within the hold = untag;</text><text class="sm" x="405" y="110">sent only with the user's consent</text>
+<path class="ln" d="M225 120V136" marker-end="url(#a6)"/>
+<circle class="pl" cx="30" cy="161" r="14"/><text class="m bd" x="30" y="166">3</text>
+<rect class="bx" x="60" y="138" width="330" height="46" rx="6"/>
+<text class="bd" x="72" y="158">POST /tags to the holder</text><text class="sm" x="72" y="176">filters public 29175</text>
+<text class="sm" x="405" y="156">body unchanged, signed by the node</text><text class="sm" x="405" y="174">key; node certificate attached</text>
+<path class="ln" d="M225 184V200" marker-end="url(#a6)"/>
+<circle class="pl" cx="30" cy="225" r="14"/><text class="m bd" x="30" y="230">4</text>
+<rect class="bx" x="60" y="202" width="330" height="46" rx="6"/>
+<text class="bd" x="72" y="222">Filters service admits it</text><text class="sm" x="72" y="240">sender, chain to root, revocation</text>
+<text class="sm" x="405" y="220">401 no node signature; 426 other</text><text class="sm" x="405" y="238">protocol; 403 sender not trusted</text>
+<path class="ln" d="M225 248V264" marker-end="url(#a6)"/>
+<circle class="pl" cx="30" cy="289" r="14"/><text class="m bd" x="30" y="294">5</text>
+<rect class="bx" x="60" y="266" width="330" height="46" rx="6"/>
+<text class="bd" x="72" y="286">Pending tally per page</text><text class="sm" x="72" y="304">a vote counts after 7 days' probation</text>
+<text class="sm" x="405" y="284">before that it is only a report;</text><text class="sm" x="405" y="302">votes are capped per issuer</text>
+<path class="ln" d="M225 312V328" marker-end="url(#a6)"/>
+<circle class="pl" cx="30" cy="353" r="14"/><text class="m bd" x="30" y="358">6</text>
+<rect class="bx da" x="60" y="330" width="330" height="46" rx="6"/>
+<text class="bd" x="72" y="350">Evidence check (draft, off)</text><text class="sm" x="72" y="368">the page exists in an index</text>
+<text class="sm" x="405" y="348">own index or a high-trust peer</text><text class="sm" x="405" y="366">that is not a voter's node</text>
+<path class="ln" d="M225 376V392" marker-end="url(#a6)"/>
+<circle class="pl" cx="30" cy="417" r="14"/><text class="m bd" x="30" y="422">7</text>
+<rect class="bx" x="60" y="394" width="330" height="46" rx="6"/>
+<text class="bd" x="72" y="414">Verdict</text><text class="sm" x="72" y="432">at least 3 counted votes, strict majority</text>
+<text class="sm" x="405" y="412">some cases wait in a review queue</text><text class="sm" x="405" y="430">for the maintainer</text>
+<path class="ln" d="M225 440V456" marker-end="url(#a6)"/>
+<circle class="pl" cx="30" cy="481" r="14"/><text class="m bd" x="30" y="486">8</text>
+<rect class="bx th" x="60" y="458" width="330" height="46" rx="6"/>
+<text class="bd" x="72" y="478">Release</text><text class="sm" x="72" y="496">signed manifest + Bloom file</text>
+<text class="sm" x="405" y="476">built every release interval</text><text class="sm" x="405" y="494">(default 3600 s; compose 30 s)</text>
+<text class="sm" x="60" y="535">Dashed border: step not in use in any shipped deployment.</text>
+</svg>
+</div>
+<figcaption>The thick box is the public result. Step 6 is drawn dashed because it is draft.</figcaption>
+</figure>
+
+<ul>
+<li>Only an engine forwards tags. The filters service refuses a tag from anything else, even from a holder of a tagger
+certificate. The forwarder must be the node that issued the tag's certificate. The service must trust that node.</li>
+<li>The user's signature stays inside the body, so the vote still counts per issuer. By default one vote per issuer
+counts, so a verdict needs three different issuers.</li>
+<li>No stamp or nonce here. The tag's own day (yesterday to tomorrow) limits replay. A resubmission replaces the
+tagger's earlier vote.</li>
+<li>A revoked node's pending votes become reports.</li>
+</ul>
+<div class="draft"><strong>Draft or open.</strong> The evidence check exists in code but no shipped deployment turns it
+on. Whether the hosted node and the live demo should is open. A written container test for it has not been run.</div>
+
+<h2 id="release">5 A filter release and its subscribers</h2>
+<p>A release is exactly two files: a signed manifest and the Bloom filter. A subscriber is an engine configured with a
+filter's host and the key that signs its releases. It polls every 10 minutes, verifies, and keeps the result.</p>
+
+<figure>
+<div class="fig">
+<svg viewBox="0 0 720 400" role="img" aria-labelledby="t7 d7">
+<title id="t7">Polling and verifying a release</title>
+<desc id="d7">On the left a filters service offers three public routes: the index of filters, a manifest per filter and a Bloom file per filter. On the right a subscribing engine polls every 10 minutes: it fetches the manifest, stops if the version is unchanged, checks it, fetches the Bloom file, checks its hashes, and keeps the release. The engine's index and crawler poll the engine for the kept releases.</desc>
+<defs><marker id="a7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="mk"/></marker></defs>
+<rect class="bx th" x="8" y="60" width="250" height="150" rx="6"/>
+<text class="bd" x="20" y="84">Filters service</text>
+<text class="sm" x="20" y="104">public port 29175</text>
+<text class="mo" x="16" y="132">GET /filters</text>
+<text class="sm" x="16" y="148">signed index of filters</text>
+<text class="mo" x="16" y="170">GET /filters/{filter}/manifest</text>
+<text class="mo" x="16" y="194">GET /filters/{filter}/bloom</text>
+<rect class="fr" x="300" y="8" width="412" height="262" rx="6"/>
+<text class="bd" x="312" y="30">Subscribing engine, every 10 min (600 s)</text>
+<text class="sm" x="312" y="56">1 fetch the manifest (up to 64 KiB)</text>
+<text class="sm" x="312" y="78">2 same version as held: stop</text>
+<text class="sm" x="312" y="100">3 manifest names this filter; signature</text>
+<text class="sm" x="312" y="118">   by the subscription key; version higher;</text>
+<text class="sm" x="312" y="136">   not expired; size within the cap</text>
+<text class="sm" x="312" y="158">4 fetch the Bloom file; length and each</text>
+<text class="sm" x="312" y="176">   level's SHA-256 match; no level overfilled</text>
+<text class="sm" x="312" y="198">5 keep the release; applied to this node</text>
+<text class="sm" x="312" y="222">A refused release leaves the old one in use,</text>
+<text class="sm" x="312" y="240">even past its expiry. The failure is logged.</text>
+<path class="ln" d="M258 100H298" marker-end="url(#a7)"/>
+<path class="ln" d="M298 180H260" marker-end="url(#a7)"/>
+<rect class="bx da" x="270" y="316" width="200" height="60" rx="6"/>
+<text class="m bd" x="370" y="340">index (inside)</text>
+<text class="m sm" x="370" y="360">polls engine /filters</text>
+<rect class="bx da" x="512" y="316" width="200" height="60" rx="6"/>
+<text class="m bd" x="612" y="340">crawler (inside)</text>
+<text class="m sm" x="612" y="360">polls engine /filters</text>
+<path class="ln" d="M370 314V272" marker-end="url(#a7)"/>
+<path class="ln" d="M612 314V272" marker-end="url(#a7)"/>
+</svg>
+</div>
+<figcaption>Anyone may fetch these routes. They are not rate-limited, and the files are public.</figcaption>
+</figure>
+
+<p>The manifest is signed. It names the filter, tier (use), version, expiry, size and a SHA-256 of the Bloom file. The Bloom
+file is the content. Anyone can test a candidate page id against it, so a filter is public. No query or page address is
+ever sent to a filter's host. All lookups happen on the node.</p>
+
+<h3>Block filters are a cascade</h3>
+<p>A plain Bloom filter gives false positives. For a block filter that would hide good pages. A block release is
+therefore a <strong>cascade</strong> of Bloom filter levels, as in CRLite. Level 1 holds the listed ids. Level 2 holds the
+known unlisted ids that level 1 hits by mistake. Level 3 holds the listed ids that level 2 hits by mistake, and so on
+until a level has no false hit. A typical block release has 3 levels. At most 9 are allowed. Every listed id and every id
+the filters service knows is unlisted tests right. Any other id is a false positive with probability about 1 in 1,000, as
+in one plain filter. A label release is one plain Bloom filter.</p>
+
+<figure>
+<div class="fig">
+<svg viewBox="0 0 720 330" role="img" aria-labelledby="t8 d8">
+<title id="t8">A cascade of Bloom filter levels and how a lookup reads it</title>
+<desc id="d8">On the left three stacked levels with what each holds. On the right four example lookups. A lookup counts the levels it hits from level 1 until the first miss. An odd count means listed, an even count means not listed. A miss at level 1 gives zero, not listed. A hit at level 1 and a miss at level 2 gives one, listed. Hits at levels 1 and 2 and a miss at 3 gives two, not listed. Hits at all three levels give three, listed.</desc>
+<defs><marker id="a8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="mk"/></marker></defs>
+<rect class="bx" x="8" y="20" width="330" height="70" rx="6"/>
+<text class="bd" x="20" y="42">Level 1</text>
+<text class="sm" x="20" y="62">all listed ids (declared capacity n)</text>
+<text class="sm" x="20" y="79">a plain Bloom filter on its own</text>
+<rect class="bx" x="8" y="120" width="330" height="70" rx="6"/>
+<text class="bd" x="20" y="142">Level 2</text>
+<text class="sm" x="20" y="162">known unlisted ids that level 1 hits</text>
+<text class="sm" x="20" y="179">seed = SHA-256(seed, level number)</text>
+<rect class="bx" x="8" y="220" width="330" height="70" rx="6"/>
+<text class="bd" x="20" y="242">Level 3</text>
+<text class="sm" x="20" y="262">listed ids that level 2 hits</text>
+<text class="sm" x="20" y="279">no false hit left: the cascade ends</text>
+<path class="ln" d="M173 90V118" marker-end="url(#a8)"/>
+<path class="ln" d="M173 190V218" marker-end="url(#a8)"/>
+<text class="bd" x="370" y="30">A lookup counts hits until the first miss</text>
+<text class="sm" x="370" y="50">odd = listed, even = not listed</text>
+<rect class="bx" x="370" y="68" width="342" height="44" rx="6"/>
+<text class="sm" x="380" y="86">miss at level 1: 0 hits</text><text class="sm bd" x="380" y="104">not listed</text>
+<rect class="bx" x="370" y="124" width="342" height="44" rx="6"/>
+<text class="sm" x="380" y="142">hit 1, miss at 2: 1 hit</text><text class="sm bd" x="380" y="160">listed</text>
+<rect class="bx" x="370" y="180" width="342" height="44" rx="6"/>
+<text class="sm" x="380" y="198">hit 1 and 2, miss at 3: 2 hits</text><text class="sm bd" x="380" y="216">not listed</text>
+<rect class="bx" x="370" y="236" width="342" height="44" rx="6"/>
+<text class="sm" x="380" y="254">hit 1, 2 and 3: 3 hits</text><text class="sm bd" x="380" y="272">listed</text>
+<text class="sm" x="370" y="306">Each level is bound by a SHA-256 in the manifest.</text>
+</svg>
+</div>
+<figcaption>Level sizes are not drawn to scale.</figcaption>
+</figure>
+
+<h3>How a node applies a filter</h3>
+<p>The use of the filter decides. Multipliers are defaults and can be configured per node.</p>
+
+<figure>
+<div class="fig">
+<svg viewBox="0 0 720 370" role="img" aria-labelledby="t9 d9">
+<title id="t9">What block, favor, disfavor and label do on a node</title>
+<desc id="d9">Four boxes. Block: the crawler never fetches the page; pages already indexed are deleted when a new release arrives; at merge a blocked result from a low-trust peer is dropped and from a high-trust peer is shown with a locally blocked badge. Favor: score times 1.5 for each favoring filter that holds the page, and favored pages come before all others. Disfavor: score times 0.3 for each disfavoring filter. Label: a badge on the result and no ranking effect. A note says all lookups are local, and a node's own overrides beat every subscription.</desc>
+<rect class="bx" x="8" y="8" width="346" height="170" rx="6"/>
+<text class="bd" x="20" y="32">block</text>
+<text class="sm" x="20" y="56">crawler: never fetched (seeds, links, redirects)</text>
+<text class="sm" x="20" y="78">index and crawler: indexed pages that a new</text>
+<text class="sm" x="20" y="96">  release holds are deleted</text>
+<text class="sm" x="20" y="118">merge: a blocked result from a low-trust peer</text>
+<text class="sm" x="20" y="136">  is dropped; from a high-trust peer it shows</text>
+<text class="sm" x="20" y="154">  with a "locally blocked" badge</text>
+<rect class="bx" x="366" y="8" width="346" height="170" rx="6"/>
+<text class="bd" x="378" y="32">favor</text>
+<text class="sm" x="378" y="56">score x 1.5 per favor filter holding the page</text>
+<text class="sm" x="378" y="78">favored pages rank before every page that is</text>
+<text class="sm" x="378" y="96">  not favored, then by score</text>
+<text class="sm" x="378" y="118">factors of all filters multiply, so a page</text>
+<text class="sm" x="378" y="136">  favored twice ranks above one favored once</text>
+<text class="sm" x="378" y="154">index and engine both apply it (merge)</text>
+<rect class="bx" x="8" y="192" width="346" height="110" rx="6"/>
+<text class="bd" x="20" y="216">disfavor</text>
+<text class="sm" x="20" y="240">score x 0.3 for each disfavor filter holding</text>
+<text class="sm" x="20" y="258">  the page; combined with favors by product</text>
+<text class="sm" x="20" y="280">a search can choose its own favor and disfavor</text>
+<rect class="bx" x="366" y="192" width="346" height="110" rx="6"/>
+<text class="bd" x="378" y="216">label (neither role)</text>
+<text class="sm" x="378" y="240">a badge on the result, with the filter's name</text>
+<text class="sm" x="378" y="258">no effect on ranking or indexing</text>
+<rect class="bx da" x="8" y="316" width="704" height="46" rx="6"/>
+<text class="sm" x="20" y="336">All lookups are local. A node's own overrides and its allowlist beat every subscription,</text>
+<text class="sm" x="20" y="354">for this node only.</text>
+</svg>
+</div>
+<figcaption>A private index gets no filters, no favor, disfavor or penalty.</figcaption>
+</figure>
+
+<p>Beside filters from its configured hosts, an engine follows the label filters that those hosts list in their signed index.
+Users can also subscribe to label, favor and disfavor filters of hosts the node trusts: its configured hosts, its own,
+and the filters service that a high-trust peer announces in its info. If that host stops being trusted, the subscription
+pauses and resumes when trust returns. A user may hold a few filters from outside the trusted network. Those stay on this
+node and are never sent to peers.</p>
+
+<h2 id="holders">6 Holders and succession</h2>
+<p>A block filter can have several holders. The root signs their order in its revocation list, as a delegation. Every
+holder in the order takes the filter's votes. Only the acting holder releases: the first one that has not been silent
+for 6 hours (<code>MYRIAD_HOLDER_SILENCE_SECS</code>, 21600). A holder at rank 2 or later asks the earlier ones for their
+manifest every 10 minutes. It stops releasing as soon as an earlier one answers again.</p>
+<p>A subscribing engine does the same from its side. It follows holder 1 by default. After 6 hours without a valid
+manifest it follows the first later holder that answers. When an earlier holder answers again, it goes back.
+"Answers" means: a manifest that is signed by that holder, names that filter, and is not expired. An expired
+manifest counts as silence, because a live holder signs a new one every release interval.</p>
+
+<figure>
+<div class="fig">
+<svg viewBox="0 0 720 440" role="img" aria-labelledby="t10 d10">
+<title id="t10">Failover from holder 1 to holder 2 and back</title>
+<desc id="d10">A top box says the root signs the holder order one, two, three. Below, three rows over four phases. In phase one, normal, holder 1 releases, holder 2 only asks holder 1, and the subscriber follows holder 1. In phases two and three holder 1 is silent. In phase two the subscriber is still following holder 1 and counting silence. After 6 hours in phase three holder 2 releases and the subscriber follows holder 2. In phase four holder 1 answers again, holder 2 stops releasing, and the subscriber returns to holder 1.</desc>
+<rect class="bx th" x="8" y="8" width="704" height="44" rx="6"/>
+<text class="m bd" x="360" y="28">Root signs the holder order: 1, 2, 3 (a delegation in the revocation list)</text>
+<text class="m sm" x="360" y="45">the newest delegation by day is in force</text>
+<text class="sm bd" x="125" y="86">1 normal</text>
+<text class="sm bd" x="285" y="86">2 holder 1 silent</text>
+<text class="sm bd" x="445" y="86">3 after 6 h</text>
+<text class="sm bd" x="572" y="86">4 holder 1 is back</text>
+<path class="gd" d="M250 94V328M410 94V328M560 94V328"/>
+<text class="sm bd" x="8" y="136">Holder 1</text>
+<text class="sm bd" x="8" y="216">Holder 2</text>
+<text class="sm bd" x="8" y="296">Subscriber</text>
+<rect class="bx" x="100" y="106" width="148" height="46" rx="5"/><text class="m sm" x="174" y="134">releases</text>
+<rect class="bx da" x="252" y="106" width="306" height="46" rx="5"/><text class="m sm" x="405" y="134">silent (down or cut off)</text>
+<rect class="bx" x="562" y="106" width="148" height="46" rx="5"/><text class="m sm" x="636" y="134">releases again</text>
+<rect class="bx da" x="100" y="186" width="148" height="46" rx="5"/><text class="m sm" x="174" y="205">asks holder 1</text><text class="m sm" x="174" y="222">every 10 min</text>
+<rect class="bx da" x="252" y="186" width="156" height="46" rx="5"/><text class="m sm" x="330" y="205">asks, no answer,</text><text class="m sm" x="330" y="222">counts silence</text>
+<rect class="bx th" x="412" y="186" width="146" height="46" rx="5"/><text class="m sm" x="485" y="214">releases</text>
+<rect class="bx da" x="562" y="186" width="148" height="46" rx="5"/><text class="m sm" x="636" y="205">sees holder 1,</text><text class="m sm" x="636" y="222">stops releasing</text>
+<rect class="bx" x="100" y="266" width="148" height="46" rx="5"/><text class="m sm" x="174" y="294">follows holder 1</text>
+<rect class="bx da" x="252" y="266" width="156" height="46" rx="5"/><text class="m sm" x="330" y="285">follows holder 1,</text><text class="m sm" x="330" y="302">counts silence</text>
+<rect class="bx th" x="412" y="266" width="146" height="46" rx="5"/><text class="m sm" x="485" y="294">follows holder 2</text>
+<rect class="bx" x="562" y="266" width="148" height="46" rx="5"/><text class="m sm" x="636" y="285">follows holder 1</text><text class="m sm" x="636" y="302">again</text>
+<text class="sm" x="8" y="348">Safeguards:</text>
+<text class="sm" x="8" y="368">A release held from a former holder stays in use until the new holder's first one.</text>
+<text class="sm" x="8" y="386">A holder returned to cannot replay an older release of its own:</text>
+<text class="sm" x="8" y="404">its version must not fall below the last one taken from it.</text>
+<text class="sm" x="8" y="422">A release signed by a key the root marked compromised is dropped at once.</text>
+</svg>
+</div>
+<figcaption>Thick border: the party that currently releases or is followed after failover.</figcaption>
+</figure>
+
+<h3>Handover</h3>
+<p>Handover moves a block filter's record (verdicts, reference set, culls, version) to a new holder. It is
+<strong>not automatic</strong>. The operator exports it from the old holder's maintainer port, imports it at the new
+holder, and the root then signs a new holder order. Each maintainer port needs its bearer token. The new holder checks
+that the record is signed by the key it names and refuses a record from a key the root marked compromised. Whether
+that key really was the filter's holder is the operator's judgement, not something the protocol checks.</p>
+
+<figure>
+<div class="fig">
+<svg viewBox="0 0 720 190" role="img" aria-labelledby="t11 d11">
+<title id="t11">Handover by hand</title>
+<desc id="d11">Four steps left to right. The old holder exports a signed record from its maintainer port. The operator carries it. The new holder imports it on its maintainer port. The root then signs a new holder order with the new holder.</desc>
+<defs><marker id="a11" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="mk"/></marker></defs>
+<rect class="bx da" x="8" y="30" width="150" height="100" rx="6"/>
+<text class="m bd" x="83" y="56">Old holder</text><text class="m sm" x="83" y="78">GET .../record</text><text class="m sm" x="83" y="96">maintainer port</text><text class="m sm" x="83" y="114">29176, token</text>
+<rect class="bx wn" x="198" y="30" width="150" height="100" rx="6"/>
+<text class="m bd" x="273" y="56">Operator</text><text class="m sm" x="273" y="78">carries the signed</text><text class="m sm" x="273" y="96">record by hand</text>
+<rect class="bx da" x="388" y="30" width="150" height="100" rx="6"/>
+<text class="m bd" x="463" y="56">New holder</text><text class="m sm" x="463" y="78">POST .../record</text><text class="m sm" x="463" y="96">maintainer port</text><text class="m sm" x="463" y="114">29176, token</text>
+<rect class="bx th" x="578" y="30" width="134" height="100" rx="6"/>
+<text class="m bd" x="645" y="56">Root</text><text class="m sm" x="645" y="78">engine delegate:</text><text class="m sm" x="645" y="96">new holder order</text>
+<path class="ln" d="M158 80H196" marker-end="url(#a11)"/>
+<path class="ln" d="M348 80H386" marker-end="url(#a11)"/>
+<path class="ln" d="M538 80H576" marker-end="url(#a11)"/>
+<text class="sm" x="8" y="165">Step labels left to right: 1 export, 2 carry, 3 import, 4 delegate.</text>
+</svg>
+</div>
+<figcaption>No route between nodes does this step. It is an operator task.</figcaption>
+</figure>
+
+<h2 id="open">7 What is still open</h2>
+<ul>
+<li><strong>Draft.</strong> Protocol 1 changes in place until a community of contributors signs it off. After that,
+the major version changes only for changes an old reader would misread. A node speaks one major, and nodes of different
+majors show each other as incompatible.</li>
+<li><strong>Unverified.</strong> Most of the specification was written from the code and checked with unit tests only. Parts
+have not run in containers.</li>
+<li><strong>Open.</strong> The header signature covers the body bytes only, not the route. A signed body is valid on every
+route that parses it. A route-bound signature is proposed for after the congress.</li>
+<li><strong>Open.</strong> A signed index of filters carries only a day, which nobody checks, so a replayed older index is
+taken.</li>
+<li><strong>Open.</strong> The evidence check for verdicts is off in every shipped deployment.</li>
+<li><strong>Open.</strong> Handover of a block filter is manual.</li>
+<li><strong>Not shown here.</strong> Crawl offers between high-trust peers, node info, known-page evidence, the web
+pages and the service-to-service routes inside a node. See the reference.</li>
+</ul>
+
+<h2 id="more">8 Where to read more</h2>
+<ul>
+<li><a href="protocol.md">protocol.md</a>: the reference. Every route, message, signature, limit and failure answer, with
+the code that does it.</li>
+<li><a href="../ARCHITECTURE.md">ARCHITECTURE.md</a>: services, data flows, trust and privacy boundaries, how to
+follow one request through the code.</li>
+<li><a href="design-crawl-shares.md">design-crawl-shares.md</a>: how nodes split crawling between them.</li>
+</ul>
+<p>Where this page and <code>protocol.md</code> differ, <code>protocol.md</code> wins. Where the specification and the
+code differ, the code is what runs.</p>
+
+</main>
+</body>
+</html>

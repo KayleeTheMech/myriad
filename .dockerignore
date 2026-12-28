@@ -1,0 +1,16 @@
+target/
+# Wikipedia data (about 860 MB) is mounted, never built in; node keys are copied into volumes.
+testbed-data/
+keys/
+.git/
+.github/
+.idea/
+.claude/
+.vscode/
+**/.DS_Store
+*.md
+docker-compose.yml
+compose/
+Makefile
+deny.toml
+LICENSE

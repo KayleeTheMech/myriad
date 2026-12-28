@@ -1,0 +1,125 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*', 'ci-*']
+  # check and deny run on every PR update; the images and feature-test jobs below are gated to
+  # `opened` and `reopened` so an update does not build or test images; the binaries job builds
+  # on tag pushes and manual runs only.
+  pull_request:
+  workflow_dispatch:
+
+# A newer push to the same branch or PR update cancels the running build. The PR action is part
+# of the group, so a later update does not cancel the run that started when the PR was opened.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name == 'pull_request' && github.event.action || 'push' }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+# Third-party actions are pinned to commit SHAs; the comment names the release.
+jobs:
+  check:
+    name: fmt, clippy, test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - run: make check
+
+  deny:
+    name: licences and advisories
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: EmbarkStudios/cargo-deny-action@3c6349835b2b7b196a839186cb8b78e02f7b5f25 # v2.1.1
+
+  images:
+    name: build and push images
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    needs: check
+    if: >-
+      (github.event_name == 'pull_request' &&
+        (github.event.action == 'opened' || github.event.action == 'reopened') &&
+        github.event.pull_request.head.repo.full_name == github.repository) ||
+      (github.event_name == 'push' && github.ref_type == 'tag') ||
+      github.event_name == 'workflow_dispatch'
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Lowercase the image prefix
+        run: echo "IMAGE_PREFIX=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+      - name: Build and push
+        run: make publish IMAGE_TAG=${{ github.sha }} REVISION=${{ github.sha }}
+
+  feature-test:
+    name: feature tests (example node)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    needs: [check, images]
+    if: needs.check.result == 'success' && needs.images.result == 'success'
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Lowercase the image prefix
+        run: echo "IMAGE_PREFIX=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+      - run: make pull IMAGE_TAG=${{ github.sha }}
+      - run: make feature-test
+
+  binaries:
+    name: arm64 binaries (the Pi's install)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    needs: check
+    # The images' gate: tag pushes and manual runs only, never a PR update or a branch push.
+    if: >-
+      (github.event_name == 'push' && github.ref_type == 'tag') ||
+      github.event_name == 'workflow_dispatch'
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: make release-arm64
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: myriad-arm64
+          path: target/arm64/myriad-arm64.tar.gz*
+          if-no-files-found: error
+      # A v* tag publishes; a ci-* tag or a manual run only uploads the artifact above.
+      - name: Attach the tarball to the tag's release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" target/arm64/myriad-arm64.tar.gz* --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" target/arm64/myriad-arm64.tar.gz* --generate-notes
+          fi

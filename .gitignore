@@ -1,6 +1,6 @@
 docs/history/**
 # Rust build output. Cargo.lock stays committed: these are binaries, and image builds use --locked.
-/target/
+target/
 **/*.rs.bk
 *.pdb
 
