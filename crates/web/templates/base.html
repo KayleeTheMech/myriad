@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  {#- The results page URL carries the query (D0006); result links must not send it on. #}
+  <meta name="referrer" content="no-referrer">
+  {% block meta %}{% endblock %}
+  <title>{% block title %}Collective of Myriads{% endblock %}</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/vendor/bulma/bulma.min.css">
+  <link rel="stylesheet" href="/static/css/style.css">
+  {#- Scripts are files under /static/ only: the CSP refuses inline ones. #}
+  {% block scripts %}{% endblock %}
+</head>
+<body>
+  <main class="section">
+    <div class="container is-max-tablet">
+      <header class="level is-mobile">
+        <h1 class="level-left title is-4"><a href="/">Collective of Myriads</a></h1>
+        <nav class="level-right buttons are-small"><a class="button is-text" href="/account"><svg class="lucide" aria-hidden="true"><use href="/static/lucide.svg#user"/></svg><span class="account-name">{% if let Some(name) = crate::session::current_user() %}{{ name }}{% else %}Account{% endif %}</span></a></nav>
+      </header>
+      {% block stats %}{% endblock %}
+      {#- The maintainer pages leave it out: a secret typed into it would go to the peers as a query. #}
+      {% block search %}
+      <form method="get" action="/search">
+        {#- Marks unticked boxes as "off". Left out while the engine's defaults are unknown, so an unticked box then means "node default". #}
+        {% if defaults_known %}<input type="hidden" name="submitted" value="1">{% endif %}
+        <div class="field has-addons">
+          <div class="control is-expanded">
+            <input class="input" type="search" name="q" value="{{ query }}" placeholder="Search" aria-label="Search query" autofocus>
+          </div>
+          <div class="control">
+            <button class="button is-primary" type="submit"><svg class="lucide" aria-hidden="true"><use href="/static/lucide.svg#search"/></svg>Search</button>
+          </div>
+        </div>
+        <div class="field is-grouped switches">
+          <label class="checkbox"><input type="checkbox" name="local_only" value="on"{% if local_only %} checked{% endif %}> Local only</label>
+          <label class="checkbox"><input type="checkbox" name="low_trust" value="on"{% if low_trust %} checked{% endif %}> Include low-trust peers</label>
+        </div>
+        {#- The front and results pages add the filters a search may favor or disfavor by. #}
+        {% block ranking %}{% endblock %}
+      </form>
+      {% endblock %}
+      <div class="content">
+        {% block content %}{% endblock %}
+      </div>
+      <footer class="site-footer">
+        <a href="/submit">Index your webpage</a>
+        <a href="/about">About this project</a>
+        {% if let Some(url) = crate::footer::project_url() %}<a href="{{ url }}">Project on GitHub</a>{% endif %}
+        {% if let Some(contact) = crate::footer::contact() %}{% if let Some(href) = crate::footer::contact_href() %}<a href="{{ href }}">Contact: {{ contact }}</a>{% else %}<span>Contact: {{ contact }}</span>{% endif %}{% endif %}
+      </footer>
+    </div>
+  </main>
+</body>
+</html>

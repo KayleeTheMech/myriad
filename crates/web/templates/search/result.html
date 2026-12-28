@@ -1,0 +1,69 @@
+  {#- data-page-id: the id the browser signs a tag on (`common::page_id`). #}
+  <div class="result block"{% if let Some(id) = self.page_id(&result.url) %} data-page-id="{{ id }}"{% endif %}>
+    <div class="result-title">
+    {% if self.taggable(&result.url) %}
+    <a href="{{ result.url }}">{{ result.title }}</a>
+    {% else %}
+    <span>{{ result.title }}</span>
+    {% endif %}
+    {#- One action per label (D0079): a label the result carries opens "this label is wrong" and, for this browser's own tag, "undo". `filter-label`, not Bulma's `label`, which is a block-level form label. #}
+    {% for label in result.labels %}
+    {% if self.taggable(&result.url) && self.subscribed(label) %}
+    <details class="label-menu">
+      <summary class="{{ self.label_class(label) }}" title="{{ self.label_title(label) }}">{{ label }}{% if let Some(source) = self.label_source(label) %}<span class="label-source">{{ source }}</span>{% endif %}</summary>
+      <div class="box tag-menu">
+      <form method="post" action="/tag" class="inline" data-maintainer="{{ self.maintainer_of(label) }}" data-maintainer-shown="{{ self.maintainer_shown_of(label) }}" data-title="{{ self.label_title(label) }}" data-page-title="{{ self.page_title(result) }}" data-host-filter="{{ self.host_name_of(label) }}">
+        <input type="hidden" name="csrf" value="{{ tag_token }}">
+        <input type="hidden" name="url" value="{{ result.url }}">
+        <input type="hidden" name="filter" value="{{ label }}">
+        <input type="hidden" name="back" value="{{ back }}">
+        <span class="buttons are-small">
+          <button class="button" type="submit" name="action" value="does_not_belong">This label is wrong</button>
+          {% if self.is_own(&result.url, label) %}<button class="button is-text" type="submit" name="action" value="untag">Undo</button>{% endif %}
+        </span>
+      </form>
+      </div>
+    </details>
+    {% else %}
+    <span class="{{ self.label_class(label) }}" title="{{ self.label_title(label) }}">{{ label }}{% if let Some(source) = self.label_source(label) %}<span class="label-source">{{ source }}</span>{% endif %}</span>
+    {% endif %}
+    {% endfor %}
+    {#- Dark, not red: red is a filter's tone (Shinigami Eyes' "transphobic"). #}
+    {% if result.blocked %}<span class="tag is-dark badge blocked">locally blocked</span>{% endif %}
+    {#- The favor above was cancelled by this host's slop penalty on this node. #}
+    {% if result.slop_host %}<span class="tag is-light badge slop-host" title="This page's filter favors it, but its host is penalized on this node for slop, so the two cancel and it ranks as usual.">host penalized locally for slop</span>{% endif %}
+    {% let missing = self.missing(&result) %}
+    {% if self.taggable(&result.url) && (!missing.is_empty() || result.blocked) %}
+    <details class="tagging">
+      {#- A blocked result's menu holds the allowlist action, so its button stands out. #}
+      <summary class="tag tag-toggle{% if result.blocked %} is-warning{% endif %}">Tag <span class="chevron" aria-hidden="true">▾</span></summary>
+      <div class="box tag-menu">
+      {% if result.blocked %}
+      <form method="post" action="/allowlist" class="inline">
+        <input type="hidden" name="csrf" value="{{ allowlist_token }}">
+        <input type="hidden" name="url" value="{{ result.url }}">
+        <input type="hidden" name="back" value="{{ back }}">
+        <button class="button is-small is-warning" type="submit">Allow this page</button>
+      </form>
+      {% endif %}
+      {#- The labels the result lacks, one button each: a click says "belongs". #}
+      {% for filter in missing %}
+      <form method="post" action="/tag" class="inline" data-maintainer="{{ filter.maintainer }}" data-maintainer-shown="{{ filter.public_host() }}" data-title="{{ self.label_title(filter.name) }}" data-page-title="{{ self.page_title(result) }}" data-host-filter="{{ filter.host_name() }}"{% if let Some(effect) = filter.effect_line() %} data-effect="{{ effect }}"{% endif %}>
+        <input type="hidden" name="csrf" value="{{ tag_token }}">
+        <input type="hidden" name="url" value="{{ result.url }}">
+        <input type="hidden" name="filter" value="{{ filter.name }}">
+        <input type="hidden" name="back" value="{{ back }}">
+        <span class="buttons are-small">
+          <button class="button" type="submit" name="action" value="belongs" title="{{ self.label_title(filter.name) }}"><span class="{{ self.label_class(filter.name) }}">{{ filter.name }}</span></button>
+          {% if self.is_own(&result.url, &filter.name) %}<button class="button is-text" type="submit" name="action" value="untag">Undo</button>{% endif %}
+        </span>
+        <small class="filter-usage">{{ filter.usage_name() }}, {{ filter.public_host() }}</small>
+      </form>
+      {% endfor %}
+      </div>
+    </details>
+    {% endif %}
+    </div>
+    <div class="url">{{ result.url }}</div>
+    <p>{{ result.snippet }}</p>
+  </div>

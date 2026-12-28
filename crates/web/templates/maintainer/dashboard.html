@@ -1,0 +1,319 @@
+{% extends "base.html" %}
+
+{% block title %}Maintainer dashboard - Collective of Myriads{% endblock %}
+
+{#- Plain HTML that reloads itself; the CSP has no say over a meta refresh. #}
+{% block meta %}<meta http-equiv="refresh" content="10">{% endblock %}
+
+{% block search %}{% endblock %}
+
+{% block scripts %}<script type="module" src="/static/js/dashboard.js"></script>{% endblock %}
+
+{#- The line under a crawl's heading (work order 2.13). #}
+{% macro pace_line(pace) %}
+    <p class="pace muted">{% if let Some(started) = pace.started %}<svg class="lucide" aria-hidden="true"><use href="/static/lucide.svg#clock"/></svg> started {{ started }}{% if let Some(elapsed) = pace.elapsed %}, {{ elapsed }} ago{% endif %}<span class="sep">·</span>{% endif %}<svg class="lucide" aria-hidden="true"><use href="/static/lucide.svg#gauge"/></svg> <strong>{{ pace.pages_per_minute }}</strong> pages in the last minute<span class="sep">·</span><svg class="lucide" aria-hidden="true"><use href="/static/lucide.svg#database"/></svg> <strong>{{ pace.bytes }}</strong> fetched{% if pace.revisiting %}<span class="sep">·</span><span class="tag is-small is-info is-light"><svg class="lucide" aria-hidden="true"><use href="/static/lucide.svg#refresh-cw"/></svg> revisiting</span>{% if let Some(next) = pace.next_revisit %} next revisit {{ next }}{% endif %}{% endif %}</p>
+{% endmacro %}
+
+{#- Fetch errors by reason next to the address check's refusals. #}
+{% macro fetch_errors(pace) %}
+    <p class="fetch-errors muted">Fetch errors: {% if pace.errors.is_empty() %}none{% else %}{% for (reason, count) in pace.errors %}<span class="tag is-small is-warning is-light">{{ count }} {{ reason }}</span> {% endfor %}{% endif %}</p>
+{% endmacro %}
+
+{% block content %}
+  <div class="section-heading dashboard-heading">
+    <h2>Maintainer dashboard</h2>
+    <span class="tag is-primary is-light live"><svg class="lucide" aria-hidden="true"><use href="/static/lucide.svg#radio"/></svg> live</span>
+    <span class="reload-note">reloads every 10 s</span>
+    <form method="post" action="/maintainer/logout" class="logout">
+      <input type="hidden" name="csrf" value="{{ logout_token }}">
+      <span class="buttons">
+        <button class="button is-small is-outlined" type="submit"><svg class="lucide" aria-hidden="true"><use href="/static/lucide.svg#log-out"/></svg>Log out</button>
+        {#- Ends every session, also a copied cookie. #}
+        <button class="button is-small is-outlined is-danger" type="submit" name="everywhere" value="yes">Log out everywhere</button>
+      </span>
+    </form>
+  </div>
+
+  {% for key in labels.revoked_pins %}
+  {#- Answer 2.10: the root's revocation wins over the pin; the admin removes the pin. #}
+  <p class="notification is-danger revoked-pin">The community root revoked node <code>{{ key }}</code>, which this node's filters service trusts by its configuration. Its votes are refused. Remove its <code>high</code> entry from the filters service's <code>MYRIAD_PEERS</code> (or <code>MYRIAD_MAINTAINER_NODE_KEY</code>, if it is this node's own key) and restart the filters service.</p>
+  {% endfor %}
+  <section class="box dashboard-section dashboard-stats">
+    <div class="section-heading"><svg class="lucide" aria-hidden="true"><use href="/static/lucide.svg#server"/></svg><h3>This node</h3></div>
+  {% if let Some(stats) = stats %}
+    {% if stats.is_empty() %}
+    <p class="muted">The engine reports no figures.</p>
+    {% else %}
+    <ul class="stats is-large" aria-label="This node and its community">
+      {% for tile in stats %}
+      <li><strong>{{ tile.value }}</strong> <span class="tile-label"><svg class="lucide" aria-hidden="true"><use href="/static/lucide.svg#{{ tile.icon }}"/></svg> {{ tile.label }}</span></li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  {% else %}
+    <p class="notification is-warning">The engine's figures are unavailable.</p>
+  {% endif %}
+  {% if let Some(crawl) = crawl %}{% if crawl.accept_unverified_tls %}
+    {#- MYRIAD_ACCEPT_UNVERIFIED_TLS: pages may come from an impostor on the network path. The normal case, verified certificates, gets no badge. #}
+    <p class="tls-setting"><span class="tag is-warning"><svg class="lucide" aria-hidden="true"><use href="/static/lucide.svg#shield-alert"/></svg> the crawler accepts unverified TLS certificates</span></p>{% endif %}
+  {% endif %}
+  </section>
+
+  {% if let Some(text) = disk_warning %}
+  <p class="notification is-warning disk-warning"><svg class="lucide" aria-hidden="true"><use href="/static/lucide.svg#shield-alert"/></svg> {{ text }}</p>
+  {% endif %}
+  {% if !disk_free.is_empty() %}
+  <p class="disk-free muted">Free disk space: {{ disk_free.join("; ") }}</p>
+  {% endif %}
+  {% if let Some(text) = certificate_line %}
+  <p class="node-certificate">{{ text }}</p>
+  {% endif %}
+  {% if let Some(text) = renewal_failed %}
+  <p class="notification is-warning renewal-failed"><svg class="lucide" aria-hidden="true"><use href="/static/lucide.svg#shield-alert"/></svg> {{ text }}</p>
+  {% endif %}
+  {% if let Some(text) = forged_revocations %}
+  <p class="notification is-warning forged-revocations" title="Revocation answers that the root's signature did not cover. Someone may be faking the root's answers."><svg class="lucide" aria-hidden="true"><use href="/static/lucide.svg#shield-alert"/></svg> {{ text }}</p>
+  {% endif %}
+  {% if !revoked_polling.is_empty() %}
+  <section class="notification is-warning revoked-polling" title="Revoked nodes the root keeps answering with a signed 410.">
+    <p>Revoked nodes still polling: {{ revoked_polling.len() }}</p>
+    <ul>
+      {% for row in revoked_polling %}<li><code>{{ row.0 }}</code>: {{ row.1 }} answers, last {{ row.2 }}</li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
+  {% if let Some(peers) = peers %}{% if !peers.is_empty() %}
+  {#- The dashboard always names the peers (PQ14); /peers and /display may show counts only. #}
+  <section class="box dashboard-section dashboard-peers">
+    <div class="section-heading"><svg class="lucide" aria-hidden="true"><use href="/static/lucide.svg#server"/></svg><h3>Peers</h3></div>
+    <ul class="peers">
+      {% for (url, trust, state) in peers %}
+      <li><svg class="lucide trust-{{ trust }}" aria-hidden="true"><use href="/static/lucide.svg#{% if *trust == "high" %}shield-check{% else %}shield-alert{% endif %}"/></svg> <span class="url">{{ url }}</span> <span class="trust">{{ trust }} trust</span>: <span class="outcome">{{ state }}</span></li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}{% endif %}
+
+  {% if let Some(crawl) = crawl %}
+  <section class="box dashboard-section dashboard-public">
+    <div class="section-heading"><svg class="lucide" aria-hidden="true"><use href="/static/lucide.svg#globe"/></svg><h3>Public crawl</h3> <span class="tag{% if crawl.public_finished %} is-success{% else %} is-primary pulse{% endif %}">{% if crawl.public_finished %}finished{% else %}running{% endif %}</span></div>
+    {% call pace_line(crawl.public_pace) %}{% endcall %}
+    {% if let Some(scan) = crawl.scan %}
+    <p class="scan muted"><svg class="lucide" aria-hidden="true"><use href="/static/lucide.svg#search"/></svg> Seed scan: <strong>{{ scan.probed }}</strong> probed<span class="sep">·</span><strong>{{ scan.open_ports }}</strong> open ports<span class="sep">·</span><strong>{{ scan.hosts_added }}</strong> host{{ scan.hosts_added|pluralize }} added{% if let Some(started) = scan.started %}<span class="sep">·</span>pass started {{ started }}{% endif %}{% if let Some(next) = scan.next %}<span class="sep">·</span>next pass {{ next }}{% else %}<span class="sep">·</span>running{% endif %}</p>
+    {% endif %}
+    {% if crawl.public_hosts.is_empty() %}
+    <p class="muted">No host crawled yet.</p>
+    {% else %}
+    <div class="table-container">
+    <table class="table is-fullwidth is-narrow is-hoverable crawl-table">
+      <thead>
+        {#- On phones the column heads leave and each cell carries its own `data-label` (see the CSS). #}
+        <tr class="column-heads"><th>Host</th><th class="has-text-right">Fetched</th><th class="has-text-right">Ingested</th><th class="has-text-right">Blocked</th><th class="has-text-right">Queued</th><th class="progress-cell">Done</th></tr>
+        {#- The sum first, so it is seen without scrolling a long list. #}
+        <tr class="totals"><th>{{ crawl.public_host_count }} host{{ crawl.public_host_count|pluralize }}</th><th class="has-text-right" data-label="Fetched">{{ crawl.public_total.fetched }}</th><th class="has-text-right" data-label="Ingested">{{ crawl.public_total.ingested }}</th><th class="has-text-right" data-label="Blocked">{{ crawl.public_total.blocked }}</th><th class="has-text-right" data-label="Queued">{{ crawl.public_total.queued }}</th><th class="progress-cell">{% if crawl.public_finished %}<svg class="lucide done" aria-label="finished"><use href="/static/lucide.svg#circle-check"/></svg>{% endif %}</th></tr>
+      </thead>
+      <tbody>
+        {% for row in crawl.public_hosts %}
+        <tr data-row="{{ loop.index0 }}"><td class="url">{{ row.host }}</td><td class="has-text-right" data-label="Fetched">{{ row.counts.fetched }}</td><td class="has-text-right" data-label="Ingested">{{ row.counts.ingested }}</td><td class="has-text-right" data-label="Blocked">{{ row.counts.blocked }}</td><td class="has-text-right" data-label="Queued">{{ row.counts.queued }}</td><td class="progress-cell">{% if row.done() %}<svg class="lucide done" aria-label="done"><use href="/static/lucide.svg#circle-check"/></svg>{% else %}<progress class="progress is-primary is-small" value="{{ row.counts.fetched }}" max="{{ row.bar_max() }}">{{ row.counts.fetched }} of {{ row.known() }}</progress>{% endif %}</td></tr>
+        {% endfor %}
+        {% if crawl.public_host_count > crawl.public_hosts.len() %}
+        <tr class="more-hosts"><td colspan="6">and {{ crawl.public_host_count - crawl.public_hosts.len() }} more host{{ (crawl.public_host_count - crawl.public_hosts.len())|pluralize }}</td></tr>
+        {% endif %}
+      </tbody>
+    </table>
+    </div>
+    {#- static/js/dashboard.js shows ten rows at a time and unhides this; without it every row shows. #}
+    <button class="button is-small is-text more-hosts-button" type="button" hidden><svg class="lucide" aria-hidden="true"><use href="/static/lucide.svg#chevrons-down"/></svg><span class="more-count"></span></button>
+    {% endif %}
+    <p class="refused muted">Refused by the address check: <span class="tag is-small">{{ crawl.public_refused.private }} private</span> <span class="tag is-small">{{ crawl.public_refused.not_allowed }} not allowed</span> <span class="tag is-small">{{ crawl.public_refused.denied }} denied</span></p>
+    {% call fetch_errors(crawl.public_pace) %}{% endcall %}
+  </section>
+
+  <section class="box dashboard-section dashboard-private">
+    {#- Counts only: a private host name must not reach a projected screen. #}
+    <div class="section-heading"><svg class="lucide" aria-hidden="true"><use href="/static/lucide.svg#lock"/></svg><h3>Private crawl</h3> <span class="tag{% if crawl.private_finished %} is-success{% else %} is-primary pulse{% endif %}">{% if crawl.private_finished %}finished{% else %}running{% endif %}</span></div>
+    {% call pace_line(crawl.private_pace) %}{% endcall %}
+    <ul class="stats">
+      <li><strong>{{ crawl.private_hosts }}</strong> host{{ crawl.private_hosts|pluralize }}</li>
+      <li><strong>{{ crawl.private_total.fetched }}</strong> fetched</li>
+      <li><strong>{{ crawl.private_total.ingested }}</strong> ingested</li>
+      <li><strong>{{ crawl.private_total.blocked }}</strong> blocked</li>
+      <li><strong>{{ crawl.private_total.queued }}</strong> queued</li>
+    </ul>
+    <p class="refused muted">Refused by the address check: <span class="tag is-small">{{ crawl.private_refused.private }} private</span> <span class="tag is-small">{{ crawl.private_refused.not_allowed }} not allowed</span> <span class="tag is-small">{{ crawl.private_refused.denied }} denied</span></p>
+    {% call fetch_errors(crawl.private_pace) %}{% endcall %}
+  </section>
+
+  <section class="box dashboard-section dashboard-recent">
+    {#- The public crawl's only: the crawler keeps no recent pages of the private scope. #}
+    <div class="section-heading"><svg class="lucide" aria-hidden="true"><use href="/static/lucide.svg#file-text"/></svg><h3>Recent pages</h3></div>
+    {% if crawl.recent.is_empty() %}
+    <p class="muted">No page ingested yet.</p>
+    {% else %}
+    <ul class="recent-pages">
+      {% for page in crawl.recent %}
+      <li><bdi>{% if page.linkable %}<a href="{{ page.url }}" rel="noreferrer">{{ page.title }}</a>{% else %}{{ page.title }}{% endif %}</bdi><span class="sep">·</span><span class="url">{{ page.host }}</span><span class="sep">·</span><span class="muted when">{{ page.ago }}</span></li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  </section>
+  {% else %}
+  <section class="box dashboard-section dashboard-crawl">
+    <div class="section-heading"><svg class="lucide" aria-hidden="true"><use href="/static/lucide.svg#globe"/></svg><h3>Crawl</h3></div>
+    <p class="notification is-warning">The crawler did not answer.</p>
+  </section>
+  {% endif %}
+
+  {% if let Some(seeds) = volunteered %}
+  <section class="box dashboard-section dashboard-volunteered">
+    <div class="section-heading"><svg class="lucide" aria-hidden="true"><use href="/static/lucide.svg#globe"/></svg><h3>Volunteered sites</h3></div>
+    <p class="muted">{{ seeds.total }} site{{ seeds.total|pluralize }}{% if let Some(queued) = seeds.queued %}<span class="sep">·</span>{{ queued }} waiting for the crawl{% endif %}. Removing a site keeps the pages already indexed unless "Remove and delete pages" is chosen, which asks first.</p>
+    {% if seeds.rows.is_empty() %}
+    <p class="muted">Nobody has volunteered a site.</p>
+    {% else %}
+    <table class="table is-fullwidth is-narrow">
+      <thead><tr><th>Site</th><th>Added</th><th></th></tr></thead>
+      <tbody>
+      {% for row in seeds.rows %}
+      <tr>
+        <td class="seed-url">{{ row.url }}</td>
+        <td>{{ row.added }}</td>
+        <td>
+          <form method="post" action="/maintainer/seeds/remove" class="inline seed-remove">
+            <input type="hidden" name="csrf" value="{{ seeds.token }}">
+            <input type="hidden" name="url" value="{{ row.url }}">
+            <button class="button is-small is-text is-danger" type="submit">Remove</button>
+          </form>
+          <form method="post" action="/maintainer/seeds/remove" class="inline seed-remove-pages">
+            <input type="hidden" name="csrf" value="{{ seeds.token }}">
+            <input type="hidden" name="url" value="{{ row.url }}">
+            <input type="hidden" name="delete_pages" value="yes">
+            <button class="button is-small is-text is-danger" type="submit">Remove and delete pages</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% if seeds.rows.len() < seeds.total %}
+    <p class="muted seeds-capped">Showing {{ seeds.rows.len() }} of {{ seeds.total }}</p>
+    {% endif %}
+    {% endif %}
+  </section>
+  {% endif %}
+
+  {% if let Some(outside) = outside %}{% if !outside.rows.is_empty() %}
+  <section class="box dashboard-section dashboard-outside">
+    <div class="section-heading"><svg class="lucide" aria-hidden="true"><use href="/static/lucide.svg#list"/></svg><h3>Outside filters</h3></div>
+    <p class="muted">Users who subscribed to filters from hosts outside this node's trusted network. The filters apply to their own searches only. Barring a user pauses their outside filters and refuses new ones.</p>
+    <table class="table is-fullwidth is-narrow">
+      <thead><tr><th>User</th><th>Outside filters</th><th></th></tr></thead>
+      <tbody>
+      {% for row in outside.rows %}
+      <tr>
+        <td>{{ row.user }}</td>
+        <td>{{ row.filters }}{% if row.barred %}<span class="sep">·</span>barred{% endif %}</td>
+        <td>
+          <form method="post" action="/maintainer/outside/bar" class="inline outside-bar">
+            <input type="hidden" name="csrf" value="{{ outside.token }}">
+            <input type="hidden" name="user" value="{{ row.user }}">
+            <input type="hidden" name="barred" value="{% if row.barred %}no{% else %}yes{% endif %}">
+            <button class="button is-small is-text is-danger" type="submit">{% if row.barred %}Lift the bar{% else %}Bar{% endif %}</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </section>
+  {% endif %}{% endif %}
+
+  <section class="box dashboard-section dashboard-releases">
+    <div class="section-heading"><svg class="lucide" aria-hidden="true"><use href="/static/lucide.svg#list"/></svg><h3>Active releases</h3></div>
+  {#- Answer 2.11: a silent holder or an expired release is kept in use, and said so here. #}
+  {% for (notice, adopt) in holder_notices %}
+    <p class="notification is-warning holder-silent">{{ notice }}</p>
+    {%- if let Some(filter) = adopt %}
+    {#- The root signs a new holder order with this node's filters service first. #}
+    <form method="post" action="/maintainer/adopt" class="holder-adopt">
+      <input type="hidden" name="csrf" value="{{ adopt_token }}">
+      <input type="hidden" name="filter" value="{{ filter }}">
+      <button type="submit" class="button is-small">Adopt {{ filter }}: this node holds it first</button>
+    </form>
+    {%- endif %}
+  {% endfor %}
+  {% if let Some(releases) = releases %}
+    {% if releases.is_empty() %}
+    <p class="muted">No release taken.</p>
+    {% else %}
+    <ul class="releases">
+      {% for release in releases %}
+      <li><span class="tag filter-label">{{ release.filter }}</span><span class="sep">·</span>{{ release.usage }}<span class="sep">·</span>v{{ release.version }}<span class="sep">·</span><span class="muted">taken {{ release.taken }}, expires {{ release.expires }}</span></li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  {% else %}
+    <p class="notification is-warning">The engine's filters are unavailable.</p>
+  {% endif %}
+  </section>
+
+  <section class="box dashboard-section dashboard-labels">
+    <div class="section-heading"><svg class="lucide" aria-hidden="true"><use href="/static/lucide.svg#tag"/></svg><h3>Labels</h3>{% if labels.writable %} <a class="button is-small is-primary is-outlined new-label" href="/maintainer/labels/new">New label</a>{% endif %}</div>
+  {% if !labels.writable %}
+    <p class="muted">This web has no filters service to manage labels on (<code>MYRIAD_FILTERS_MAINTAINER_URL</code> is not set), so this panel is read-only. Labels are created and retired on the node that hosts them.</p>
+  {% else if let Some(rows) = labels.labels %}
+    {% if rows.is_empty() %}
+    <p class="muted">The filters service hosts no label yet.</p>
+    {% else %}
+    <ul class="releases labels">
+      {% for label in rows %}
+      <li><span class="{{ label.tone_class }}">{{ label.name }}</span><span class="sep">·</span><bdi>{{ label.title }}</bdi><span class="sep">·</span>{{ label.usage }}<span class="sep">·</span>{% if let Some(version) = label.version %}v{{ version }}{% else %}no release yet{% endif %}{% if let Some(pending) = label.pending_review %}<span class="sep">·</span>{{ pending }} vote{{ pending|pluralize }} to review{% endif %}{% if label.retired %}<span class="sep">·</span><span class="tag is-light">retired</span>{% endif %}
+        <a class="button is-small is-text label-edit" href="/maintainer/labels/{{ label.name|urlencode_strict }}/edit">Edit</a>
+        <form method="post" action="/maintainer/labels/{{ label.name|urlencode_strict }}/{% if label.retired %}reopen{% else %}retire{% endif %}" class="inline label-action">
+          <input type="hidden" name="csrf" value="{{ labels.token }}">
+          <button class="button is-small is-text" type="submit">{% if label.retired %}Reopen{% else %}Retire{% endif %}</button>
+        </form>
+      </li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+    {% if !labels.blocks.is_empty() %}
+    <p class="muted block-note">Block filters are configuration, set for the deployment; they are not created or retired here, only their description edited:</p>
+    <ul class="releases labels">
+      {% for block in labels.blocks %}
+      <li><span class="{{ block.tone_class }}">{{ block.name }}</span><span class="sep">·</span><bdi>{{ block.title }}</bdi><span class="sep">·</span>{{ block.usage }}<span class="sep">·</span>{% if let Some(version) = block.version %}v{{ version }}{% else %}no release yet{% endif %}
+        <a class="button is-small is-text label-edit" href="/maintainer/labels/{{ block.name|urlencode_strict }}/edit">Edit</a>
+      </li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  {% else %}
+    <p class="notification is-warning">The filters service did not answer.</p>
+  {% endif %}
+  </section>
+
+  <section class="box dashboard-section dashboard-events">
+    {#- Closed by default: block and release events matter rarely, the crawl always. #}
+    <details class="events">
+      <summary><svg class="lucide" aria-hidden="true"><use href="/static/lucide.svg#bell"/></svg> Last events{% if !events.is_empty() %} ({{ events.len() }}){% endif %}</summary>
+    {% if events.is_empty() %}
+    <p class="muted">No events.</p>
+    {% else %}
+    <div class="table-container">
+    <table class="table is-fullwidth is-narrow is-hoverable">
+      <thead>
+        <tr><th>When</th><th>From</th><th>Event</th><th>Filter</th><th>Subject</th></tr>
+      </thead>
+      <tbody>
+        {% for event in events %}
+        <tr><td class="muted when">{{ event.ago }}</td><td>{{ event.source }}</td><td><span class="tag {{ self::event_class(event.kind) }}">{{ event.kind }}</span></td><td>{{ event.filter }}</td><td class="url">{{ event.subject }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    {% endif %}
+    </details>
+  </section>
+{% endblock %}

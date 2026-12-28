@@ -1,0 +1,37 @@
+{#- The consent page's content, also served alone for the results page's dialog (work order 2.12): what is listed is exactly what the form sends. #}
+<div class="consent" data-maintainer="{{ maintainer }}">
+  <p class="notification is-warning">This is the first submission to this maintainer. Nothing has been sent yet. Submitting sends exactly this to {{ shown }}, and is a one-time consent: later tags for {{ shown }} go without asking.</p>
+  <ul>
+    {% for tag in tags %}
+    {% include "tags/tag_item.html" %}
+    {% endfor %}
+  </ul>
+  {% if more > 0 %}
+  <p class="more-tags">These are the first {{ tags.len() }} queued tags; the other {{ more }} follow with the next submission.</p>
+  {% endif %}
+  {% if issuer_key.is_none() %}
+  <p class="notification is-danger engine-down">The search engine did not answer, so this page cannot tell whether your tags would be signed. Submitting is off until it answers; reload the page to try again.</p>
+  {% endif %}
+  {#- static/js/tagger.js swaps the two when this browser holds a tagger key this node certified. #}
+  <p data-anonymous>The tags are sent without a certificate and count as anonymous reports. Each tag carries no signature.</p>
+  <div class="is-hidden" data-signed>
+    <p>With each tag, this browser's certificate and a signature by its tagger key, dated today:</p>
+    <ul class="certificate">
+      <li>tagger key: <span class="url" data-tagger-key></span></li>
+      <li>issuer key: <span class="url" data-certified-by></span></li>
+      <li>day of issue: <span data-issue-day></span></li>
+    </ul>
+  </div>
+  <p>Nothing else is sent: no search terms, no account, no time finer than the day. The maintainer's server sees this node's network address, as with any request.</p>
+  <form method="post" action="/tags/submit" class="inline"{% if let Some(key) = issuer_key %} data-issuer-key="{{ key }}"{% endif %} data-sign>
+    <input type="hidden" name="csrf" value="{{ token }}">
+    <input type="hidden" name="maintainer" value="{{ maintainer }}">
+    <input type="hidden" name="confirm" value="yes">
+    <input type="hidden" name="certificate" value="">
+    <input type="hidden" name="signed" value="">
+    <span class="buttons">
+      <button class="button is-primary" type="submit"{% if issuer_key.is_none() %} disabled{% endif %}>Confirm and submit</button>
+      <a class="button is-text" href="/" data-cancel>Cancel</a>
+    </span>
+  </form>
+</div>

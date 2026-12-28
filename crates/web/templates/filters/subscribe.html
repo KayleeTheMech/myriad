@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+
+{% block title %}Add a filter - Collective of Myriads{% endblock %}
+
+{#- Under the overlay the search box would take the keyboard; the page has it again once the overlay is gone. #}
+{% block search %}{% if !self.overlay() %}{{ super() }}{% endif %}{% endblock %}
+
+{% block content %}
+  <div class="section-heading page-heading"><svg class="lucide" aria-hidden="true"><use href="/static/lucide.svg#list"/></svg><h2>Add a filter</h2></div>
+  <form method="post" action="/subscribe/show" class="box add-filter">
+    <input type="hidden" name="csrf" value="{{ preview_token }}">
+    <div class="field">
+      <label class="label" for="subscribe-filter">Filter locator, or the filter's URL</label>
+      <div class="control"><input class="input" id="subscribe-filter" type="text" name="filter" value="{{ filter }}" placeholder="http://host:29175/filters/name#key=…" autocomplete="off" required></div>
+      <p class="help">A filter's locator is its URL with the host's key after <code>#key=</code>; every node's filters page shows it.</p>
+    </div>
+    <div class="field">
+      <label class="label" for="subscribe-key">Host key (when the URL has none)</label>
+      <div class="control"><input class="input" id="subscribe-key" type="text" name="key" value="{{ key }}" autocomplete="off"></div>
+    </div>
+    <button class="button" type="submit">Show the filter</button>
+  </form>
+{% if let Some(message) = error %}
+  <p class="notification is-danger error">{{ message }}</p>
+{% endif %}
+{% if self.overlay() %}
+  {#- An overlay of plain HTML and CSS (Bulma's modal, shown by the server): Decline is a link, Accept a form; no script opens or closes it. #}
+  <div class="modal is-active subscribe-overlay" role="dialog" aria-modal="true" aria-labelledby="subscribe-overlay-title">
+    <a class="modal-background" href="/filters" aria-label="Decline" tabindex="-1"></a>
+    <div class="modal-card">
+      <header class="modal-card-head">
+        <p class="modal-card-title" id="subscribe-overlay-title">{% if waiting %}A filter to add{% else %}Subscribe to this filter?{% endif %}</p>
+        <a class="delete" href="/filters" aria-label="Decline"></a>
+      </header>
+      <section class="modal-card-body">
+      {% if waiting %}
+        {% if from_elsewhere %}<p class="notification is-info from-elsewhere">Another site sent you here with this filter.</p>{% endif %}
+        {#- Nothing is fetched yet; the address and key below come from the link itself. #}
+        <p class="waiting-note">This node fetches nothing about the filter until you ask. Check where it comes from, then show it.</p>
+        <dl class="filter-facts">
+          <dt>Address</dt><dd class="url">{{ filter }}</dd>
+          <dt>Host</dt><dd class="url">{{ host }}</dd>
+          <dt>Host key</dt><dd><span class="fingerprint">{{ key_fingerprint }}</span><br><code class="key">{{ key }}</code></dd>
+        </dl>
+      {% else if let Some(preview) = preview %}
+        <div class="subscribe-preview">
+        <div class="section-heading">{% if let Some(name) = preview.name %}<span class="{{ preview.tone_class }}">{{ name }}</span>{% endif %}<h3>{% if let Some(title) = preview.title %}{{ title }}{% else if let Some(name) = preview.name %}{{ name }}{% else %}A filter without a description{% endif %}</h3></div>
+        {% if let Some(description) = preview.description %}<p class="description">{{ description }}</p>{% endif %}
+        {% if let Some(criteria) = preview.criteria %}
+        <h4 class="criteria-heading">What belongs on it</h4>
+        <p class="criteria">{{ criteria }}</p>
+        {% endif %}
+        {% if preview.name.is_none() %}<p class="notification is-warning">The host serves no description of its filters.</p>{% endif %}
+        <dl class="filter-facts">
+          <dt>Use</dt><dd>{{ preview.usage }}</dd>
+          <dt>Colour</dt><dd>{% if let Some(tone) = preview.tone %}<span class="{{ preview.tone_class }}">{{ tone }}</span>{% else %}none{% endif %}</dd>
+          <dt>Address</dt><dd class="url">{{ filter }}</dd>
+          <dt>Host</dt><dd class="url">{{ host }}</dd>
+          <dt>Host key</dt><dd><span class="fingerprint">{{ preview.fingerprint }}</span><br><code class="key">{{ key }}</code></dd>
+        </dl>
+        {#- D0059: a subscriber's votes count only within the host's community. #}
+        <p class="muted community-note">Your votes on this filter count as votes only if the host trusts this node's community; otherwise the host takes them as anonymous reports.</p>
+        {% if let Some((used, cap)) = preview.outside %}
+        <p class="notification is-info outside-note">This filter's host is outside this node's trusted network. If you subscribe, it applies to your searches on this node only and is never sent to other nodes. You hold {{ used }} of at most {{ cap }} such filters.</p>
+        {% endif %}
+        {% if !preview.subscribable %}
+        <p class="notification is-warning not-subscribable">This node cannot subscribe you to it{% if let Some(reason) = preview.reason %}: {{ reason }}{% else %}.{% endif %}</p>
+        {% else if !logged_in %}
+        <p class="notification is-info log-in-to-subscribe"><a href="/account">Log in</a> to subscribe; your subscriptions are kept with your account on this node.</p>
+        {% endif %}
+        </div>
+      {% endif %}
+      </section>
+      <footer class="modal-card-foot buttons">
+      {% if waiting %}
+        <form method="post" action="/subscribe/show" class="inline show-filter">
+          <input type="hidden" name="csrf" value="{{ preview_token }}">
+          <input type="hidden" name="filter" value="{{ filter }}">
+          <input type="hidden" name="key" value="{{ key }}">
+          <button class="button is-primary" type="submit">Show the filter</button>
+        </form>
+      {% else if let Some(preview) = preview %}{% if preview.subscribable && logged_in %}
+        <form method="post" action="/subscribe" class="inline accept">
+          <input type="hidden" name="csrf" value="{{ token }}">
+          <input type="hidden" name="url" value="{{ filter }}">
+          <input type="hidden" name="key" value="{{ key }}">
+          <button class="button is-primary" type="submit">Accept</button>
+        </form>
+      {% endif %}{% endif %}
+        <a class="button decline" href="/filters">Decline</a>
+      </footer>
+    </div>
+  </div>
+{% endif %}
+{% endblock %}

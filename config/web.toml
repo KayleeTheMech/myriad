@@ -1,0 +1,104 @@
+# The web's settings (D0090). Each key is a MYRIAD_* variable without the prefix, lowercase;
+# a variable of the same name beats this file. Every value here is the built-in default.
+
+# Services
+
+# The search page and the maintainer dashboard.
+bind = "0.0.0.0:8080"
+# The engine's user API; every page asks it.
+engine_url = "http://localhost:29173"
+# The crawler, polled by the maintainer dashboard and the public display page.
+crawler_url = "http://localhost:29172"
+# Names or addresses (without ports) visitors may open the web by besides localhost, such as
+# its LAN address for phones on a congress network; empty answers localhost only.
+web_hosts = []
+
+# Behind a TLS proxy
+
+# Cookies get Secure (and the __Host- prefix); set only when the web is served over HTTPS.
+web_secure_cookie = false
+# Addresses or CIDR networks (no host names) allowed to name the client in X-Forwarded-For: the
+# TLS proxy. The web forwards the client's address to the engine, which must trust the web.
+# trusted_proxies = ["10.99.21.5"]
+# For a web that is only reached through the proxy (the systemd congress role): refuse with 503 a request
+# that comes without a real client address from a trusted proxy. Needs trusted_proxies; /health is exempt.
+# require_proxy = false
+# Addresses or networks that are never a client when require_proxy is on (a container gateway, a host
+# bridge); loopback is always refused.
+# refused_clients = ["172.17.0.1"]
+# The node's own services and the host's browser, exact addresses (no range) that need no client address
+# when require_proxy is on: a request from one without X-Forwarded-For is internal and not counted per
+# address. The service's own address and a gateway are refused.
+# internal_clients = ["127.0.0.1"]
+
+# The display page (D0097)
+
+# The address visitors open this node by, shown in large type and as a QR code on /display;
+# unset takes the first web_hosts entry on port 8080, and without either the panel is left out.
+# public_url = "http://151.217.0.7:8080/"
+# The display's line on how to get an invite.
+display_invite = "Ask at the stand for an invite to vote."
+# What "Just indexed" on /display shows of a crawled page: "hosts" (the host only) or "titles" (the
+# page's own title too). Titles come from whatever the crawl reaches, so hosts is the default.
+display_titles = "hosts"
+# The filters service's tag_probation_days, so the message after tagging can say when a vote counts as a
+# vote; it must match the filters service the node's tags go to. Unset: the message does not say.
+# tag_probation_days = 7
+
+# Users' web sessions (D0078) are kept in sessions.json here, so a restart keeps users logged in;
+# unset keeps them in memory.
+# data_dir = "/data"
+# Days a user's session holds without use; using it renews it.
+session_days = 30
+# Open sessions per user; a new login ends the oldest beyond it.
+sessions_per_user = 10
+
+# Who sees peer addresses and trust on the results page, /peers and /display: "users" (logged-in
+# users; the maintainer dashboard always lists them) or "everyone" (congress nodes, the compose
+# demo). Counts always show.
+peers_shown_to = "users"
+
+# Maintainer dashboard
+
+# File with the maintainer secret (at least 32 characters); unset turns /maintainer off.
+# maintainer_token_file = "/data/maintainer.token"
+# The node's filters service on its maintainer port, where the dashboard creates and retires
+# labels with the same secret; unset leaves the labels panel read-only.
+# filters_maintainer_url = "http://filters-1:29176"
+# The dashboard warns when the index's or the crawler's data directory has fewer free bytes than
+# this (the index logs the same); 0 turns it off.
+disk_warn_bytes = 2000000000
+
+# The footer
+
+# The project's page, linked in the footer of every page (http:// or https:// only); unset hides
+# the link.
+# project_url = "https://github.com/..."
+# How to reach the operator (an e-mail address, a web address or a line of text); unset hides it.
+# operator_contact = "ops@example.org"
+
+# Search
+
+# Searches per client address (IPv6 per /64) in a minute, after a burst of a third of it; /display
+# is not counted. Raise it only when many devices share one address (a carrier or office NAT).
+search_per_minute = 120
+
+# Tag, allowlist and submit actions per client address (IPv6 per /64) in a minute, after a burst
+# of a third of it. Raise it only when many devices share one address (a carrier or office NAT).
+write_per_minute = 30
+
+# Open connections per client address (IPv6 per /64) on port 8080; further ones are closed at once, so
+# one address cannot hold all 512 slots. A browser opens a handful. Behind a forwarder that hides
+# phones' addresses every visitor shares one, so raise it to 512 (no per-address cap) there;
+# trusted_proxies are exempt.
+connections_per_address = 64
+
+# "Index your webpage" (PQ22): a proof-of-work challenge, then the URL goes to the crawler's /seeds
+
+# Leading zero bits of a first challenge; each bit doubles the work. 19 is about 0.5 s on a new
+# Mac (assumed 1 million hashes a second in the browser; measure before the congress).
+submit_bits = 19
+# Accepted submissions per client address (IPv6 per /64) in an hour.
+submit_per_hour = 3
+# Accepted submissions on the whole node in a day.
+submit_per_day = 50

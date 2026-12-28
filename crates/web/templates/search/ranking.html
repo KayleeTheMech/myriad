@@ -1,0 +1,14 @@
+{#- Per search, per label filter that is not paused: favor, disfavor or neither (D0040). Plain radios, no script; the filter's default is checked unless this search chose. #}
+{% if !roles.is_empty() %}
+    <details class="ranking">
+      <summary>Ranking</summary>
+      {% for choice in roles %}
+      <fieldset class="role">
+        <legend><span class="{{ choice.tone_class }}" title="{{ choice.title }}">{{ choice.name }}</span></legend>
+        <label class="radio"><input type="radio" name="role-{{ choice.name }}" value="favor"{% if choice.role == "favor" %} checked{% endif %}> Favor</label>
+        <label class="radio"><input type="radio" name="role-{{ choice.name }}" value="disfavor"{% if choice.role == "disfavor" %} checked{% endif %}> Disfavor</label>
+        <label class="radio"><input type="radio" name="role-{{ choice.name }}" value="none"{% if choice.role == "none" %} checked{% endif %}> Neither</label>
+      </fieldset>
+      {% endfor %}
+    </details>
+{% endif %}

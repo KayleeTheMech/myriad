@@ -1,0 +1,99 @@
+<!doctype html>
+{#- Dark on the monitor whatever the kiosk's colour scheme. static/js/display.js rebuilds each
+    [data-block] list from /display/data with the same markup as here. #}
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  {#- Without the script the page reloads itself; with it, the noscript content is not parsed. #}
+  <noscript><meta http-equiv="refresh" content="30"></noscript>
+  <title>Collective of Myriads live</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/vendor/bulma/bulma.min.css">
+  <link rel="stylesheet" href="/static/css/style.css">
+  <script type="module" src="/static/js/display.js"></script>
+</head>
+<body class="display">
+  <main class="section">
+  <div class="container is-fluid content">
+  <header class="section-heading display-heading">
+    <h1 class="title">Collective of Myriads</h1>
+    <span class="tag is-primary is-light live"><svg class="lucide" aria-hidden="true"><use href="/static/lucide.svg#radio"/></svg> live</span>
+    {#- What this is, in plain words: the stand text lives here and in the steps below, nowhere else. #}
+    <p class="display-about">An experiment: a search engine run by many small computers, not by one company.</p>
+  </header>
+
+  <div class="display-grid{% if try_it.is_some() %} has-try-it{% endif %}">
+  {% if let Some(try_it) = try_it %}
+  {#- Visitors open the node on their phones (D0097); the QR code is server-made SVG, no script. First
+      in the page and a column of its own: it is the one thing a passer-by acts on. #}
+  <div class="display-side">
+  <section class="box try-it">
+    <h2>Try it on your phone</h2>
+    {% if let Some(qr) = try_it.qr %}<div class="try-it-qr">{{ qr|safe }}</div>{% endif %}
+    <p class="try-it-url">{{ try_it.url }}</p>
+    <p class="try-it-invite">{{ try_it.invite }}</p>
+  </section>
+  <section class="box display-steps">
+    <ol>
+      <li>Scan the code with your phone.</li>
+      <li>Search for anything.</li>
+      <li>Want to vote on pages? Get an invite card.</li>
+    </ol>
+  </section>
+  </div>
+  {% endif %}
+
+  <div class="display-main">
+  <ul class="stats is-large" data-block="stats" aria-label="This node and its community">
+    {% if let Some(stats) = data.stats %}{% for tile in stats %}
+    <li><strong>{{ tile.value }}</strong> <span class="tile-label"><svg class="lucide" aria-hidden="true"><use href="/static/lucide.svg#{{ tile.icon }}"/></svg> {{ tile.label }}</span></li>
+    {% endfor %}{% endif %}
+  </ul>
+
+  <section class="box display-crawl">
+    <div class="section-heading"><svg class="lucide" aria-hidden="true"><use href="/static/lucide.svg#globe"/></svg><h2>Crawling the public web</h2> <span class="tag is-primary" data-field="state">{% if let Some(crawl) = data.crawl %}{{ crawl.state }}{% endif %}</span></div>
+    <ul class="stats is-large" data-block="crawl">
+      {% if let Some(crawl) = data.crawl %}
+      <li><strong>{{ crawl.hosts }}</strong> <span class="tile-label">{{ crawl.hosts_label }}</span></li>
+      <li><strong>{{ crawl.fetched }}</strong> <span class="tile-label">pages fetched</span></li>
+      <li><strong>{{ crawl.ingested }}</strong> <span class="tile-label">pages added by this crawl</span></li>
+      <li><strong>{{ crawl.queued }}</strong> <span class="tile-label">queued</span></li>
+      {% endif %}
+    </ul>
+  </section>
+
+  <div class="columns">
+    <section class="column{% if !data.lone %} is-two-thirds{% endif %}">
+      <div class="box">
+        <div class="section-heading"><svg class="lucide" aria-hidden="true"><use href="/static/lucide.svg#file-text"/></svg><h2>Just indexed</h2></div>
+        <ul class="recent-pages" data-block="recent">
+          {% for page in data.recent %}
+          <li>{% if let Some(title) = page.title %}<span class="recent-title">{{ title }}</span><span class="sep">·</span>{% endif %}<span class="url">{{ page.host }}</span></li>
+          {% endfor %}
+        </ul>
+      </div>
+    </section>
+    {% if !data.lone %}
+    <section class="column">
+      <div class="box">
+        <div class="section-heading"><svg class="lucide" aria-hidden="true"><use href="/static/lucide.svg#server"/></svg><h2>Peers</h2></div>
+        {#- Addresses and trust only for a login unless MYRIAD_PEERS_SHOWN_TO = everyone (PQ14); else the counts. #}
+        <ul class="peers display-peers" data-block="peers">
+          {% if let Some(peers) = data.peers %}{% for peer in peers %}
+          <li><svg class="lucide trust-{{ peer.trust }}" aria-hidden="true"><use href="/static/lucide.svg#{% if peer.trust == "high" %}shield-check{% else %}shield-alert{% endif %}"/></svg> <span class="url">{{ peer.url }}</span> <span class="trust">{{ peer.trust }} trust</span>: <span class="outcome">{{ peer.state }}</span></li>
+          {% endfor %}{% else if let Some(summary) = data.peer_summary %}
+          <li class="peer-summary">{{ summary }}</li>
+          {% endif %}
+        </ul>
+      </div>
+    </section>
+    {% endif %}
+  </div>
+  </div>
+  </div>
+  </div>
+  </main>
+</body>
+</html>

@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+
+{% block title %}Submit tags - Collective of Myriads{% endblock %}
+
+{% block scripts %}<script type="module" src="/static/js/tagger.js"></script>{% endblock %}
+
+{% block content %}
+  <h2>Submit tags to {{ shown }}</h2>
+  {% include "tags/consent_fragment.html" %}
+{% endblock %}

@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block title %}Peers - Collective of Myriads{% endblock %}
+
+{% block stats %}{% include "partials/stats.html" %}{% endblock %}
+
+{% block content %}
+  <div class="section-heading page-heading"><svg class="lucide" aria-hidden="true"><use href="/static/lucide.svg#server"/></svg><h2>Peers of this node</h2></div>
+  <p class="muted">The nodes this node asks along with its own index. High-trust peers' results mix with the local ones; low-trust peers' show apart and only when asked for. Pages and filters are what each peer last said of itself.</p>
+{% if let Some(summary) = summary %}
+  {#- PQ14, answer 2.7: addresses and trust for logged-in users, unless MYRIAD_PEERS_SHOWN_TO = everyone. #}
+  <p class="box peer-summary"><svg class="lucide" aria-hidden="true"><use href="/static/lucide.svg#server"/></svg> <strong>{{ summary }}</strong></p>
+  <p class="muted peers-hidden"><a href="/account">Log in</a> to see their addresses and trust.</p>
+{% else if let Some(peers) = peers %}
+  {% if peers.is_empty() %}
+  <p class="notification is-warning">This node has no peers configured.</p>
+  {% endif %}
+  {% for peer in peers %}
+  <section class="box peer-card">
+    <div class="section-heading"><svg class="lucide trust-{{ peer.trust }}" aria-hidden="true"><use href="/static/lucide.svg#{% if peer.trust == "high" %}shield-check{% else %}shield-alert{% endif %}"/></svg><h3 class="url">{{ peer.url }}</h3> <span class="tag {{ peer.state_class() }}">{{ peer.state }}</span></div>
+    <p class="facts">{{ peer.trust }} trust<span class="sep">·</span>weight {{ peer.weight }}{% if let Some(until) = peer.suspended %}<span class="sep">·</span>suspended, back {{ until }}{% endif %}{% if let Some(contact) = peer.last_contact %}<span class="sep">·</span>last asked {{ contact }}{% endif %}{% if let Some(filters) = peer.filters %}<span class="sep">·</span>filters of the last search: <span class="peer-filters-report">{{ filters }}</span>{% endif %}</p>
+    {% if let Some(what) = peer.incompatible %}
+    <p class="facts">Incompatible: the peer {{ what }}. Its answers are not read until it speaks the same version.</p>
+    {% endif %}
+    {% if let Some(age) = peer.info_age %}
+    <p class="facts">{% if let Some(pages) = peer.pages %}<strong>{{ pages }}</strong> pages indexed{% else %}pages unknown{% endif %}{% if let Some(version) = peer.version %}<span class="sep">·</span>version {{ version }}{% endif %}{% if let Some(up) = peer.up %}<span class="sep">·</span>up {{ up }}{% endif %}<span class="sep">·</span>described {{ age }}</p>
+    {% if !peer.publishes.is_empty() %}
+    <p class="peer-filters">Hosts {% for filter in peer.publishes %}<span class="{{ filter.class }}" title="{{ filter.title }}">{{ filter.name }}</span> {% endfor %}</p>
+    {% endif %}
+    {% if !peer.subscribes.is_empty() %}
+    <p class="peer-filters">Uses {% for filter in peer.subscribes %}<span class="{{ filter.class }}" title="{{ filter.title }}">{{ filter.name }}</span> {% endfor %}</p>
+    {% endif %}
+    {% else %}
+    <p class="facts muted">The peer has not described itself yet.</p>
+    {% endif %}
+  </section>
+  {% endfor %}
+{% else %}
+  <p class="notification is-warning">The search engine did not answer, so the peers are unknown.</p>
+{% endif %}
+{% endblock %}

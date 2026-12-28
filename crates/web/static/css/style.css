@@ -1,0 +1,1234 @@
+/* Project-specific overrides on top of Bulma (vendor/bulma/bulma.min.css loads first).
+   Sections, in page order: base and layout, search, results and tags, account, filters, peers,
+   display, maintainer. */
+
+/* ==== Base and layout ==== */
+
+/* Violet instead of Bulma's turquoise, with white text on it (5.2:1). */
+:root {
+  --bulma-primary-h: 270deg;
+  --bulma-primary-s: 95%;
+  --bulma-primary-l: 58%;
+  --bulma-primary-invert-l: 100%;
+  --bulma-link-h: 265deg;
+  --bulma-link-s: 90%;
+  --bulma-link-l: 52%;
+}
+
+/* Dark mode: a purple-tinted night background with neon accents. Both of Bulma's dark
+   triggers, the system setting and an explicit `data-theme="dark"`. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bulma-scheme-h: 265;
+    --bulma-scheme-s: 35%;
+    --bulma-link-l: 72%;
+    --neon: hsla(270deg, 100%, 65%, 0.55);
+    --neon-soft: hsla(270deg, 100%, 65%, 0.18);
+  }
+}
+
+[data-theme="dark"] {
+  --bulma-scheme-h: 265;
+  --bulma-scheme-s: 35%;
+  --bulma-link-l: 72%;
+  --neon: hsla(270deg, 100%, 65%, 0.55);
+  --neon-soft: hsla(270deg, 100%, 65%, 0.18);
+}
+
+/* `--neon` is set in dark mode only, so these glow there and nowhere else. */
+.button.is-primary {
+  box-shadow: 0 0 14px var(--neon, transparent);
+}
+
+/* Bulma's uncoloured outlined button takes its colour from the button's own white, so it vanishes
+   on a light page; text and border colours follow the scheme instead. */
+.button.is-outlined:not(.is-primary, .is-danger, .is-link, .is-info, .is-success, .is-warning) {
+  color: var(--bulma-text);
+  border-color: var(--bulma-border);
+}
+
+.button.is-outlined:not(.is-primary, .is-danger, .is-link, .is-info, .is-success, .is-warning):hover {
+  border-color: var(--bulma-primary);
+}
+
+/* The outlined primary and danger text reached only 3.6 (dark) and 2.8 (light) : 1. Primary takes
+   the link colour, which this file lightens in dark mode; danger Bulma's on-scheme shade. Hover
+   keeps Bulma's filled look. */
+.button.is-outlined.is-primary:not(:hover, :focus, :active) {
+  color: var(--bulma-link-text);
+}
+
+.button.is-outlined.is-danger:not(:hover, :focus, :active) {
+  color: var(--bulma-danger-on-scheme);
+}
+
+.input:focus {
+  box-shadow: 0 0 0 1px var(--bulma-primary), 0 0 14px var(--neon, transparent);
+}
+
+header.level h1 {
+  text-shadow: 0 0 18px var(--neon, transparent);
+}
+
+header.level h1 a {
+  color: inherit;
+}
+
+/* The title and the account links share a row when they fit and stack when they do not. Bulma's
+   mobile level keeps one row and stacks the links in a column, which pushed them past the
+   screen's edge on phones under 376 px. */
+header.level {
+  flex-wrap: wrap;
+}
+
+header.level .level-right {
+  flex-direction: row;
+  margin-left: auto;
+}
+
+.url {
+  word-break: break-all;
+}
+
+.badge {
+  margin-left: 0.5rem;
+  vertical-align: middle;
+}
+
+form.inline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin-bottom: 0.5rem;
+}
+
+form.inline .buttons {
+  margin-bottom: 0;
+}
+
+/* Also the dashboard's reload note. */
+.reload-note,
+.muted {
+  font-size: 0.8125rem;
+  color: var(--bulma-text-weak);
+}
+
+.live {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 0.75rem;
+}
+
+/* Touch targets of about 44 px on phones and tablets: the header links and the checkbox
+   labels get padding and a minimum height instead of bigger glyphs. */
+@media (max-width: 1023px) {
+  header.level h1 a {
+    display: inline-block;
+    padding: 0.5rem 0;
+  }
+
+  header.level nav .button {
+    min-height: 2.75rem;
+    padding-inline: 0.75rem;
+  }
+
+  .checkbox {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+  }
+
+  .checkbox input[type="checkbox"] {
+    width: 1.125rem;
+    height: 1.125rem;
+    flex: none;
+  }
+
+  /* Padding instead of the label's bottom margin, so the text stays where it was and the
+     touch areas of stacked fields do not overlap. */
+  label.label {
+    padding-block: 0.625rem;
+    margin-bottom: 0;
+  }
+
+  .site-footer {
+    row-gap: 0;
+  }
+
+  .site-footer a {
+    padding-block: 0.75rem;
+  }
+}
+
+/* Headings with an icon or a tag beside them. */
+.section-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  margin-bottom: 1rem;
+}
+
+/* Bulma gives a heading that is not the first child a top margin; after an icon or a tag it
+   would sit low. Every heading row centres its parts instead. */
+.content .section-heading h1,
+.content .section-heading h2,
+.content .section-heading h3 {
+  margin: 0;
+}
+
+.content .page-heading {
+  margin-top: 2rem;
+}
+
+/* Panel titles of the dashboard and the filters page. */
+.content .dashboard-section h3,
+.content .filter-card h3 {
+  font-size: 1.125rem;
+}
+
+/* Lucide icons from the sprite: text-sized, in the text's colour; violet with a glow where
+   they lead a heading or a figure. */
+.lucide {
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.125em;
+  stroke: currentColor;
+  flex: none;
+}
+
+.button .lucide {
+  margin-right: 0.4em;
+}
+
+.stats .lucide,
+.section-heading .lucide,
+.peers .trust-high {
+  color: var(--bulma-primary);
+  filter: drop-shadow(0 0 6px var(--neon, transparent));
+}
+
+.peers .trust-low,
+.peer-card .section-heading .trust-low {
+  color: var(--bulma-warning-on-scheme);
+  filter: none;
+}
+
+.section-heading .lucide {
+  width: 1.25em;
+  height: 1.25em;
+}
+
+/* The stats strip under the title. One line while the figures fit, wrapping only when they do
+   not. */
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.125rem 1.5rem;
+  margin: -0.75rem 0 1.25rem;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8125rem;
+  color: var(--bulma-text-weak);
+}
+
+.stats a {
+  color: inherit;
+}
+
+.stats a:hover {
+  color: var(--bulma-link);
+}
+
+/* The tile whose page is open: violet, with an x that leads back to the search. */
+.stats .is-open a {
+  color: var(--bulma-link);
+}
+
+.stats .close {
+  color: var(--bulma-text-weak);
+  filter: none;
+}
+
+.stats .is-open a:hover .close {
+  color: var(--bulma-link);
+}
+
+.stats strong {
+  font-weight: 600;
+  color: var(--bulma-text-strong);
+}
+
+/* ==== Search ==== */
+
+.switches {
+  font-size: 0.9rem;
+}
+
+/* The search form's per-search ranking choice (item 7 slice B). */
+.ranking summary {
+  cursor: pointer;
+  font-size: 0.875rem;
+  color: var(--bulma-text-weak);
+}
+
+.ranking .role {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0.5rem 0 0;
+  border: 0;
+  padding: 0;
+}
+
+.ranking .role legend {
+  float: left;
+  margin-right: 0.5rem;
+}
+
+/* Phones and tablets: the toggle and the radio labels get a 44 px height; the rows of radios
+   sit directly on each other so their touch areas do not overlap. */
+@media (max-width: 1023px) {
+  .ranking summary {
+    padding-block: 0.75rem;
+  }
+
+  .ranking .role {
+    gap: 0 0.75rem;
+  }
+
+  .ranking .role .radio {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+  }
+
+  .ranking .role .radio input {
+    margin: 0;
+  }
+}
+
+/* ==== Results and tags ==== */
+
+.result .url {
+  color: var(--bulma-success-on-scheme);
+  font-size: 0.875rem;
+}
+
+.low-trust {
+  margin-top: 2rem;
+  padding-top: 0.5rem;
+  border-top: 2px solid var(--bulma-border);
+}
+
+.peers {
+  margin-top: 1.75rem;
+  margin-bottom: 1.25rem;
+  font-size: 0.8125rem;
+  color: var(--bulma-text-weak);
+}
+
+.content .peers ul {
+  list-style: none;
+  margin: 0;
+}
+
+.content .peers li + li {
+  margin-top: 0;
+}
+
+.peers summary {
+  cursor: pointer;
+}
+
+@media (max-width: 1023px) {
+  .peers summary {
+    padding-block: 0.75rem;
+  }
+}
+
+.result-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+}
+
+.result-title .badge {
+  margin-left: 0;
+}
+
+.tagging {
+  position: relative;
+  display: inline-block;
+}
+
+.tagging summary {
+  list-style: none;
+}
+
+.tagging summary::-webkit-details-marker {
+  display: none;
+}
+
+/* Label-sized, outlined so it reads as a control rather than a label. */
+.tag-toggle {
+  cursor: pointer;
+  background: transparent;
+  border: 1px solid var(--bulma-border);
+  color: var(--bulma-text);
+}
+
+.tag-toggle:hover {
+  border-color: var(--bulma-primary);
+}
+
+.tag-toggle .chevron {
+  margin-left: 0.25em;
+  transition: transform 0.15s;
+}
+
+.tagging[open] .chevron {
+  transform: rotate(180deg);
+}
+
+/* The open menu floats over the results below instead of pushing them down. */
+.tagging .tag-menu {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 10;
+  width: max-content;
+  max-width: min(36rem, 90vw);
+  margin-top: 0.25rem;
+}
+
+.tag-menu form.inline:last-child {
+  margin-bottom: 0;
+}
+
+.tag-menu .filter-usage {
+  overflow-wrap: anywhere;
+}
+
+/* On phones the menu spans the result's width, anchored to the title row, so it never passes
+   the viewport edge; long filter names wrap. From 768 px it floats under its own button. */
+@media (max-width: 767px) {
+  .result-title {
+    position: relative;
+  }
+
+  .tagging,
+  details.label-menu {
+    position: static;
+  }
+
+  .tagging .tag-menu,
+  .label-menu .tag-menu {
+    left: 0;
+    right: 0;
+    width: auto;
+    max-width: none;
+  }
+}
+
+/* Taps on phones and tablets: the menu's buttons grow; the small Tag and label pills keep their
+   look and get an invisible touch area of about 44 px around them. */
+@media (max-width: 1023px) {
+  .tag-menu .button,
+  .toast-send .button {
+    min-height: 2.75rem;
+  }
+
+  /* The title link is a line of text, 24 px high; it gets a 44 px row. */
+  .result-title > a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+  }
+
+  .tag-toggle,
+  .label-menu summary {
+    position: relative;
+  }
+
+  .tag-toggle::after,
+  .label-menu summary::after {
+    content: "";
+    position: absolute;
+    inset: -0.65rem -0.25rem;
+  }
+}
+
+/* A carried label opens its own small menu, floating like the tag menu. */
+details.label-menu {
+  position: relative;
+  display: inline-block;
+}
+
+.label-menu .tag-menu {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 10;
+  width: max-content;
+  margin-top: 0.25rem;
+}
+
+/* The source the filter's title names ("Shinigami Eyes"), small after the label, on phones too.
+   Isolated: it is the host's text, and a bidi control in it (U+202E) must not reorder what
+   follows. */
+.label-source {
+  margin-left: 0.4em;
+  padding-left: 0.4em;
+  border-left: 1px solid currentcolor;
+  font-size: 1em;
+  font-weight: 400;
+  unicode-bidi: isolate;
+}
+
+/* On phones a badge with a source can be wider than the row: it wraps inside itself, and the
+   badges wrap onto lines of their own (the row is a wrapping flex). */
+@media (max-width: 767px) {
+  details.label-menu {
+    max-width: 100%;
+  }
+
+  .result-title .badge.filter-label {
+    max-width: 100%;
+    height: auto;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
+details.label-menu summary {
+  cursor: pointer;
+  list-style: none;
+}
+
+details.label-menu summary::-webkit-details-marker {
+  display: none;
+}
+
+/* Vote toasts (D0079): a stack bottom-right; in batch mode the Send button on top. */
+.toast-stack {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: min(22rem, calc(100vw - 2rem));
+}
+
+.toast-send {
+  align-self: flex-end;
+}
+
+.toast-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.toast-stack .toast {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  font-size: 0.875rem;
+  box-shadow: 0 0 14px var(--neon, rgba(0, 0, 0, 0.15));
+}
+
+.toast-stack .toast p {
+  margin: 0 0 0.25rem;
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin: 1.5rem 0;
+}
+
+/* Tap targets of at least 44 px. */
+.pager .pager-link {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 1.25rem;
+}
+
+.toast-page {
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+
+.toast-text {
+  font-weight: 600;
+}
+
+.toast-stack .toast .toast-effect {
+  font-size: 0.8125rem;
+}
+
+.toast-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.toast-actions .checkbox {
+  margin-right: auto;
+}
+
+.toast-more {
+  align-self: flex-end;
+  font-size: 0.8125rem;
+  color: var(--bulma-text-weak);
+}
+
+.consent-dialog {
+  max-width: min(40rem, calc(100vw - 2rem));
+}
+
+.consent-dialog::backdrop {
+  background: rgba(10, 5, 20, 0.6);
+}
+
+/* ==== Account ==== */
+
+/* Login and register side by side, keys behind a toggle (D0077). */
+.content form.logout {
+  margin-bottom: 1.5rem;
+}
+
+.content .forgot {
+  margin: 1rem 0 0;
+  font-size: 0.875rem;
+}
+
+.keys summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.content .keys[open] summary {
+  margin-bottom: 0.75rem;
+}
+
+.content .keys form + form {
+  margin-top: 1.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--bulma-border-weak);
+}
+
+/* ==== Filters ==== */
+
+/* One panel per filter, its tag in the filter's tone leading the title. */
+.content .filter-card .section-heading {
+  margin-bottom: 0.5rem;
+}
+
+/* Also the peers page's cards. */
+.filter-card .facts,
+.peer-card .facts,
+.peer-card .peer-filters {
+  font-size: 0.875rem;
+  color: var(--bulma-text-weak);
+}
+
+.filter-card .facts .sep,
+.peer-card .facts .sep {
+  margin: 0 0.4em;
+}
+
+/* Phones and tablets: the toggles and the Copy button reach about 44 px. */
+@media (max-width: 1023px) {
+  .filter-card .criteria summary {
+    padding-block: 0.75rem;
+  }
+
+  .copy-locator {
+    min-height: 2.75rem;
+  }
+
+  .subscribe-from-home .input,
+  .subscribe-from-home .button {
+    min-height: 2.75rem;
+  }
+
+  .keys summary {
+    padding-block: 0.6rem;
+  }
+}
+
+.filter-card .fingerprint {
+  font-family: var(--bulma-code-family);
+}
+
+.content .filter-card .criteria {
+  margin-bottom: 0.75rem;
+  font-size: 0.875rem;
+}
+
+.filter-card .criteria summary {
+  cursor: pointer;
+}
+
+.content .filter-card p.description {
+  margin: 0.5rem 0 0.75rem;
+}
+
+/* A locator is copied whole: one click selects all of it, no script needed. */
+.locator-text {
+  -webkit-user-select: all;
+  user-select: all;
+  overflow-wrap: anywhere;
+}
+
+/* Bulma shrinks `code` to .875em of its parent, which left these under 12 px. */
+.content code.locator-text,
+.subscribe-overlay code.key {
+  font-size: 0.8125rem;
+}
+
+.help code {
+  font-size: 1em;
+}
+
+.content .filter-card .locator-help {
+  margin: -0.5rem 0 0.75rem;
+}
+
+/* The subscribe overlay: Bulma's modal, opened by the server, not by a script. */
+.subscribe-overlay .modal-card {
+  width: calc(100% - 2rem);
+  max-width: 40rem;
+}
+
+.subscribe-overlay .modal-card-title {
+  margin: 0;
+}
+
+.subscribe-overlay .filter-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.25rem 1rem;
+  margin: 0.75rem 0;
+  font-size: 0.875rem;
+}
+
+.content .subscribe-overlay .filter-facts dt {
+  font-weight: 600;
+}
+
+.content .subscribe-overlay .filter-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.subscribe-overlay .key {
+  overflow-wrap: anywhere;
+}
+
+.content .subscribe-overlay .criteria-heading {
+  margin: 0.75rem 0 0.25rem;
+  font-size: 1rem;
+}
+
+.subscribe-overlay .modal-card-foot {
+  justify-content: flex-end;
+}
+
+.subscribe-overlay .modal-card-foot form {
+  margin: 0;
+}
+
+/* ==== Peers ==== */
+
+.content .peer-card .section-heading {
+  margin-bottom: 0.5rem;
+}
+
+.content .peer-card h3 {
+  font-size: 1.125rem;
+  margin: 0;
+}
+
+.content .peer-card p {
+  margin: 0.25rem 0 0;
+}
+
+.peer-card .facts strong {
+  color: var(--bulma-text-strong);
+}
+
+/* ==== Display ==== */
+
+/* Large type for a monitor across a room (D0088). */
+body.display {
+  font-size: 1.5rem;
+}
+
+.display .section {
+  padding: 1.5rem 2rem;
+}
+
+.display .display-heading .title {
+  font-size: 3.5rem;
+  margin: 0;
+}
+
+/* What this is: one line beside the title, wrapping below it on a narrow screen. */
+.display .display-heading {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.5rem;
+}
+
+.display .display-about {
+  font-size: 1.75rem;
+  margin: 0;
+  color: var(--bulma-text-strong);
+}
+
+/* The three steps under the QR panel, numbers as large as the text. */
+.display .display-steps ol {
+  margin: 0 0 0 1.75rem;
+  font-size: 1.75rem;
+  color: var(--bulma-text-strong);
+}
+
+.display .display-steps li + li {
+  margin-top: 0.5rem;
+}
+
+/* The try-it panel is a column of its own beside everything else; without it the page is one
+   column. */
+.display .display-grid {
+  display: grid;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.display .display-grid.has-try-it {
+  grid-template-columns: 24rem 1fr;
+}
+
+.display .display-main {
+  min-width: 0;
+}
+
+.display .box {
+  margin-bottom: 1rem;
+}
+
+.display .section-heading h2 {
+  font-size: 2rem;
+}
+
+/* Figures: white on the dark ground (well over 7:1) and labels in the body colour, not the
+   dimmer one the other pages use. */
+.display .stats.is-large {
+  font-size: 1.75rem;
+  gap: 0.5rem 3rem;
+  margin: 0 0 1.5rem;
+  color: var(--bulma-text-strong);
+}
+
+.display .stats.is-large strong {
+  font-size: 4.5rem;
+  color: var(--bulma-text-strong);
+}
+
+.display .section-heading .tag {
+  font-size: 1.25rem;
+}
+
+.display .content ul.recent-pages,
+.display .content ul.display-peers {
+  margin: 0;
+  list-style: none;
+  font-size: 2rem;
+  color: var(--bulma-text-strong);
+}
+
+.display .content ul.recent-pages li + li,
+.display .content ul.display-peers li + li {
+  margin-top: 0.5rem;
+}
+
+.display .peer-summary {
+  color: var(--bulma-text-strong);
+}
+
+.display .recent-pages .url {
+  color: var(--bulma-text-strong);
+}
+
+.display .recent-pages .sep {
+  color: var(--bulma-text);
+}
+
+.display .display-peers {
+  font-size: 1.5rem;
+}
+
+/* The "Try it" panel: a QR code a phone reads from about a metre (20 rem is about 8 cm of a
+   24" monitor), the address under it. The code's own white background and quiet zone stay. */
+.display .try-it {
+  text-align: center;
+}
+
+.display .try-it h2 {
+  font-size: 2rem;
+  margin: 0 0 1rem;
+}
+
+.display .try-it-qr .qr {
+  display: block;
+  width: 20rem;
+  height: 20rem;
+  margin: 0 auto;
+}
+
+.display .try-it-url {
+  font-size: 1.75rem;
+  font-weight: 700;
+  word-break: break-all;
+  margin: 1rem 0 0.5rem;
+  color: var(--bulma-text-strong);
+}
+
+.display .try-it-invite {
+  font-size: 1.5rem;
+  margin: 0;
+  color: var(--bulma-text-strong);
+}
+
+/* A crawled page's title: isolated, so a bidi control in it cannot reorder the host after it. */
+.display .recent-title {
+  color: var(--bulma-text-strong);
+  unicode-bidi: isolate;
+}
+
+/* ==== Maintainer ==== */
+
+/* The dashboard: the search page's theme on panels. */
+.dashboard-heading {
+  margin-bottom: 1.5rem;
+}
+
+.dashboard-heading .logout {
+  margin-left: auto;
+}
+
+.content .dashboard-heading h2 {
+  font-size: 1.5rem;
+}
+
+.content .dashboard-heading .logout .buttons {
+  margin-bottom: 0;
+}
+
+.content .dashboard-section {
+  margin-bottom: 1.25rem;
+  padding: 1.25rem 1.5rem;
+  border: 1px solid var(--bulma-border);
+  box-shadow: 0 0 18px var(--neon-soft, transparent);
+}
+
+.content .dashboard-section .section-heading {
+  margin-bottom: 0.75rem;
+}
+
+/* Inside `.content` Bulma's list styling returns; the strip is not a list of bullets. */
+.content ul.stats {
+  margin: 0;
+  list-style: none;
+}
+
+.content ul.stats li + li {
+  margin-top: 0;
+}
+
+/* Bigger figures for the node panel, all on one line while they fit. */
+.stats.is-large {
+  margin: 0;
+  gap: 0.5rem 2.5rem;
+  font-size: 0.875rem;
+}
+
+.stats.is-large strong {
+  display: block;
+  font-size: 1.75rem;
+  line-height: 1.1;
+  color: var(--bulma-primary);
+  text-shadow: 0 0 16px var(--neon, transparent);
+}
+
+.stats.is-large .lucide {
+  width: 1.125em;
+  height: 1.125em;
+}
+
+.dashboard-private .stats {
+  margin: 0 0 0.75rem;
+}
+
+/* One line per release instead of a table; the filter wears its tag. */
+.content ul.releases {
+  margin: 0;
+  list-style: none;
+  font-size: 0.875rem;
+}
+
+.content ul.releases li + li {
+  margin-top: 0.25rem;
+}
+
+.releases .sep,
+.recent-pages .sep,
+.pace .sep,
+.scan .sep {
+  margin: 0 0.4em;
+  color: var(--bulma-text-weak);
+}
+
+/* Started, pace and bytes under a crawl's heading (D0086). */
+.content .dashboard-section p.pace,
+.content .dashboard-section p.scan {
+  margin: -0.25rem 0 0.75rem;
+}
+
+.pace strong,
+.scan strong {
+  color: var(--bulma-text-strong);
+}
+
+.content .dashboard-section p.fetch-errors {
+  margin: 0.25rem 0 0;
+}
+
+.refused {
+  margin-top: 0.75rem;
+}
+
+.refused .tag {
+  margin-left: 0.25rem;
+}
+
+/* A slow pulse on a running crawl's tag. */
+@keyframes pulse {
+  0%, 100% { box-shadow: 0 0 0 0 var(--neon, hsla(270deg, 95%, 58%, 0.35)); }
+  50% { box-shadow: 0 0 0 6px transparent; }
+}
+
+.tag.pulse {
+  animation: pulse 2s ease-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tag.pulse {
+    animation: none;
+  }
+}
+
+.content ul.recent-pages {
+  margin: 0;
+  list-style: none;
+  font-size: 0.875rem;
+}
+
+.content ul.recent-pages li + li {
+  margin-top: 0.25rem;
+}
+
+.recent-pages .url {
+  color: var(--bulma-success-on-scheme);
+}
+
+/* The host table. */
+.content .dashboard-section .table {
+  --bulma-table-background-color: transparent;
+  --bulma-table-striped-row-even-background-color: transparent;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.content .dashboard-section .table th {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--bulma-text-weak);
+}
+
+.crawl-table .url {
+  color: var(--bulma-success-on-scheme);
+}
+
+/* Bulma's `.table td` is top-aligned; the bar and the check sit on the row's line instead. */
+.table td.progress-cell,
+.table th.progress-cell {
+  width: 8rem;
+  vertical-align: middle;
+}
+
+.content .progress-cell .progress {
+  margin: 0;
+}
+
+.progress-cell .done {
+  width: 1.25em;
+  height: 1.25em;
+  color: var(--bulma-success-on-scheme);
+}
+
+.table .totals th {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 0.875rem;
+  color: var(--bulma-text-strong);
+  border-bottom-width: 2px;
+}
+
+.more-hosts td {
+  font-size: 0.8125rem;
+  color: var(--bulma-text-weak);
+}
+
+.content .more-hosts-button {
+  margin-top: 0.25rem;
+  color: var(--bulma-text-weak);
+}
+
+/* Phones and tablets: the dashboard's small buttons and its summaries reach about 44 px. */
+@media (max-width: 1023px) {
+  .dashboard-section .button,
+  .dashboard-heading .button {
+    min-height: 2.75rem;
+  }
+
+  .events summary {
+    padding-block: 0.6rem;
+  }
+}
+
+/* Phones: each host is a card, the host name on its own line and the four counts under their
+   labels, instead of a table that scrolls sideways. The column heads give way to `data-label`. */
+@media (max-width: 767px) {
+  .crawl-table,
+  .crawl-table thead,
+  .crawl-table tbody {
+    display: block;
+  }
+
+  .crawl-table tr.column-heads {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .crawl-table tr:not(.column-heads) {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.125rem 0.5rem;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--bulma-border-weak);
+  }
+
+  .crawl-table tr[hidden] {
+    display: none;
+  }
+
+  /* `.table.crawl-table`: Bulma's `.table td` border would otherwise win and underline every cell. */
+  .table.crawl-table td,
+  .table.crawl-table th {
+    display: block;
+    padding: 0;
+    border: 0;
+    text-align: left;
+  }
+
+  /* Host names wrap at the line's end, not inside a word. */
+  .crawl-table td.url,
+  .crawl-table th:first-child,
+  .crawl-table td[colspan],
+  .crawl-table td.progress-cell,
+  .crawl-table th.progress-cell {
+    grid-column: 1 / -1;
+    width: auto;
+  }
+
+  .crawl-table td.url {
+    word-break: normal;
+    overflow-wrap: break-word;
+  }
+
+  .crawl-table td[data-label]::before,
+  .crawl-table th[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 0.75rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    font-weight: 400;
+    color: var(--bulma-text-weak);
+  }
+
+  .crawl-table th.progress-cell:empty {
+    display: none;
+  }
+}
+
+.events summary {
+  cursor: pointer;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.events[open] summary {
+  margin-bottom: 0.75rem;
+}
+
+.when {
+  white-space: nowrap;
+}
+
+/* The login. */
+.login-box {
+  max-width: 28rem;
+  margin: 2rem auto;
+}
+
+.content .login-box h2 {
+  margin-bottom: 0;
+}
+
+.content .login-box p {
+  margin-bottom: 1rem;
+}
+
+/* The footer of every page. */
+.site-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  margin-top: 3rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--bulma-border, #dbdbdb);
+  font-size: 0.875rem;
+}
+
+/* The submit page's proof-of-work status. */
+.pow-status {
+  margin-top: 0.5rem;
+}

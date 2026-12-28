@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+
+{% block title %}{{ query }} - Collective of Myriads{% endblock %}
+
+{% block scripts %}<script type="module" src="/static/js/tagging.js"></script>{% endblock %}
+
+{% block stats %}{% include "partials/stats.html" %}{% endblock %}
+
+{% block ranking %}{% include "search/ranking.html" %}{% endblock %}
+
+{% block content %}
+{#- For static/js/tagging.js: the key it may sign with and the token of a batch Send. #}
+<div class="is-hidden" data-tagging{% if let Some(key) = issuer_key %} data-issuer-key="{{ key }}"{% endif %} data-submit-token="{{ submit_token }}"></div>
+{% if let Some(summary) = peers_summary %}
+  <p class="muted peers-hidden">{{ summary }}</p>
+{% else if !peers_shown.is_empty() || !peers_more.is_empty() %}
+  {#- At most three answering peers shown; the rest open on request, so the results stay near the top. #}
+  <div class="peers">
+    {% if !peers_shown.is_empty() %}
+    <ul>
+      {% for peer in peers_shown %}
+      {% include "search/peer.html" %}
+      {% endfor %}
+    </ul>
+    {% endif %}
+    {% if !peers_more.is_empty() %}
+    <details>
+      <summary>{% if peers_shown.is_empty() %}{{ peers_more.len() }} peer{{ peers_more.len()|pluralize }}, none answered{% else %}{{ peers_more.len() }} more peer{{ peers_more.len()|pluralize }}{% endif %}</summary>
+      <ul>
+        {% for peer in peers_more %}
+        {% include "search/peer.html" %}
+        {% endfor %}
+      </ul>
+    </details>
+    {% endif %}
+  </div>
+{% endif %}
+{% if let Some(notice) = local_index_notice %}
+  <p class="notification is-warning local-index">{{ notice }}</p>
+{% endif %}
+{% if let Some(confirmation) = tag_confirmation %}
+  <p class="notification is-success tag-confirmation"><bdi>{{ confirmation }}</bdi></p>
+{% endif %}
+{% if let Some(effect) = tag_effect %}
+  <p class="notification is-info tag-effect">{{ effect }}</p>
+{% endif %}
+{% if !left_out.is_empty() %}
+  <p class="notification is-warning left-out">This search's link chose filters this node does not offer you, so it ranked without them: {% for name in left_out %}{% if !loop.first %}, {% endif %}{{ name }}{% endfor %}.</p>
+{% endif %}
+{% if let Some((text, path)) = suggestion %}
+  <p class="suggestion">Did you mean <a href="{{ path }}">{{ text }}</a>?</p>
+{% endif %}
+{% if let Some(message) = error %}
+  <p class="notification is-danger error">{{ message }}</p>
+{% else if results.is_empty() %}
+  <p>No results</p>
+{% else %}
+  {% if or_fallback %}
+  <p class="notification is-warning notice">No page has all words; showing pages with any of them.</p>
+  {% endif %}
+  {% for result in results %}
+  {% include "search/result.html" %}
+  {% endfor %}
+{% endif %}
+{% if prev_path.is_some() || next_path.is_some() %}
+  {#- Plain links, no script; they keep the query and every switch (D0047). #}
+  <nav class="pager" aria-label="Result pages">
+    {% if let Some(path) = prev_path %}<a class="button pager-link" rel="prev" href="{{ path }}">Previous</a>{% endif %}
+    <span class="pager-page">Page {{ page_number }}</span>
+    {% if let Some(path) = next_path %}<a class="button pager-link" rel="next" href="{{ path }}">Next</a>{% endif %}
+  </nav>
+{% endif %}
+{% if !low_trust_results.is_empty() %}
+  <section class="low-trust">
+    <div class="section-heading">
+      <h2>Low trust</h2>
+      <span class="tag is-warning notice">Only low-trust peers returned these pages</span>
+    </div>
+    {% for result in low_trust_results %}
+    {% include "search/result.html" %}
+    {% endfor %}
+  </section>
+{% endif %}
+{% endblock %}

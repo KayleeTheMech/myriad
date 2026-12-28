@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+
+{% block title %}Delete pages - Collective of Myriads{% endblock %}
+
+{#- A page of its own: the dashboard reloads every 10 s and would wipe the question. #}
+{% block search %}{% endblock %}
+
+{% block content %}
+  <div class="section-heading page-heading"><svg class="lucide" aria-hidden="true"><use href="/static/lucide.svg#globe"/></svg><h2>Remove site and delete its pages</h2></div>
+  <p>The crawl stops fetching <strong class="seed-url">{{ url }}</strong>, and the index deletes <strong>every page of the domain <span class="seed-domain">{{ domain }}</span></strong>, whichever seed or link brought it in. This cannot be undone; a later crawl would have to fetch the pages again.</p>
+  <form method="post" action="/maintainer/seeds/remove" class="box seed-remove-confirm">
+    <input type="hidden" name="csrf" value="{{ token }}">
+    <input type="hidden" name="url" value="{{ url }}">
+    <input type="hidden" name="delete_pages" value="yes">
+    <input type="hidden" name="confirm" value="yes">
+    <span class="buttons">
+      <button class="button is-danger" type="submit">Remove and delete pages</button>
+      <a class="button is-text" href="/maintainer">Cancel</a>
+    </span>
+  </form>
+{% endblock %}

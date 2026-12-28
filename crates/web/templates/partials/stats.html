@@ -1,0 +1,7 @@
+{% if !stats.is_empty() %}
+  <ul class="stats" aria-label="This node and its community">
+    {% for tile in stats %}
+    <li{% if tile.open %} class="is-open"{% endif %}>{% if let Some(href) = tile.href %}<a href="{{ href }}"{% if tile.open %} title="Back to the search"{% endif %}>{% endif %}<svg class="lucide" aria-hidden="true"><use href="/static/lucide.svg#{{ tile.icon }}"/></svg> <strong>{{ tile.value }}</strong> {{ tile.label }}{% if tile.open %} <svg class="lucide close" aria-hidden="true"><use href="/static/lucide.svg#x"/></svg>{% endif %}{% if tile.href.is_some() %}</a>{% endif %}</li>
+    {% endfor %}
+  </ul>
+{% endif %}

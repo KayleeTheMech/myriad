@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+
+{% block title %}{% if let Some(name) = editing %}Edit {{ name }}{% else %}New label{% endif %} - Collective of Myriads{% endblock %}
+
+{#- A page of its own: the dashboard reloads every 10 s and would wipe a half-typed form. #}
+{% block search %}{% endblock %}
+
+{% block content %}
+{% if let Some(name) = editing %}
+  <div class="section-heading page-heading"><svg class="lucide" aria-hidden="true"><use href="/static/lucide.svg#tag"/></svg><h2>Edit <span class="{{ tone_class }}">{{ name }}</span></h2></div>
+  <p class="muted">What subscribers read about this filter. The name stays; nodes take the new text with their next poll of this host. Changing the description changes no vote and no release.</p>
+  <form method="post" action="/maintainer/labels/{{ name|urlencode_strict }}/edit" class="box new-label-form edit-label-form">
+{% else %}
+  <div class="section-heading page-heading"><svg class="lucide" aria-hidden="true"><use href="/static/lucide.svg#tag"/></svg><h2>New label</h2></div>
+  <p class="muted">A label marks results; voters tag pages on it, and its releases go to every node subscribed to this host. Block filters are configuration and not made here.</p>
+  <form method="post" action="/maintainer/labels" class="box new-label-form">
+{% endif %}
+    <input type="hidden" name="csrf" value="{{ token }}">
+    {% if editing.is_none() %}
+    <div class="field">
+      <label class="label" for="label-name">Name</label>
+      <div class="control"><input class="input" id="label-name" type="text" name="name" maxlength="32" pattern="[a-z0-9\-]{1,32}" required autocomplete="off"></div>
+      <p class="help">Lowercase letters, digits and hyphens, at most 32; with this host's key it names the label for good.</p>
+    </div>
+    {% endif %}
+    <div class="field">
+      <label class="label" for="label-title">Title</label>
+      <div class="control"><input class="input" id="label-title" type="text" name="title" value="{{ title }}" maxlength="{{ title_chars }}" required></div>
+    </div>
+    <div class="field">
+      <label class="label" for="label-description">Description</label>
+      <div class="control"><textarea class="textarea" id="label-description" name="description" maxlength="{{ text_chars }}" rows="3" required>{{ description }}</textarea></div>
+    </div>
+    <div class="field">
+      <label class="label" for="label-criteria">What belongs on it</label>
+      <div class="control"><textarea class="textarea" id="label-criteria" name="criteria" maxlength="{{ text_chars }}" rows="5">{{ criteria }}</textarea></div>
+    </div>
+    <div class="field">
+      <label class="label" for="label-tone">Colour</label>
+      <div class="control"><div class="select"><select id="label-tone" name="tone">
+        {% if editing.is_some() %}<option value=""{% if tone.is_empty() %} selected{% endif %}>none</option>{% endif %}
+        {% for option in tones %}<option value="{{ option }}"{% if self.selected(option) %} selected{% endif %}>{{ option }}</option>{% endfor %}
+      </select></div></div>
+    </div>
+    <span class="buttons">
+      <button class="button is-primary" type="submit">{% if editing.is_some() %}Save{% else %}Create the label{% endif %}</button>
+      <a class="button is-text" href="/maintainer">Cancel</a>
+    </span>
+  </form>
+{% endblock %}

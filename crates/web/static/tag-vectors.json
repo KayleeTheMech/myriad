@@ -1,0 +1,25 @@
+{
+  "format": "myriad tag vectors v1",
+  "seed_hex": "9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60",
+  "public_key": "11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo",
+  "tags": [
+    {"id": "page:blog.test:7100/page/1", "filter": "slop", "direction": "belongs", "day": 20386,
+     "signed_bytes": "myriad tag v1\n{\"id\":\"page:blog.test:7100/page/1\",\"filter\":\"slop\",\"direction\":\"belongs\",\"day\":20386}",
+     "signature": "G6bCy_uo6yl2q74HLrOloyuaRKzBqT7dPNuFgBTGebTsEBvxSvx90hhwIO-fhJEoId2_VD-Xjg6Pj52WKKPxBg"},
+    {"id": "domain:slop-a.test", "filter": "slop", "direction": "does_not_belong", "day": 20387,
+     "signed_bytes": "myriad tag v1\n{\"id\":\"domain:slop-a.test\",\"filter\":\"slop\",\"direction\":\"does_not_belong\",\"day\":20387}",
+     "signature": "acrNkL5JiUYwU5_lktGLUyxTFTB1urxjy3KliXPi5yq-Z840CabQoyUXC8_rci_NA2ECQUPjRfEHTIiRudQtBw"},
+    {"id": "page:example.org/a\"b\\c", "filter": "transphobic", "direction": "belongs", "day": 20388,
+     "signed_bytes": "myriad tag v1\n{\"id\":\"page:example.org/a\\\"b\\\\c\",\"filter\":\"transphobic\",\"direction\":\"belongs\",\"day\":20388}",
+     "signature": "1KZoFRGBKb5AGlaOBdxktjqxzap5V8Av784uoe0Zyw-Vc1Hx_DHIRrq7AfSwgfO-suU7clMdVARoxHPV7IuxDQ"},
+    {"id": "page:de.wikipedia.test:7100/wiki/Straße_über", "filter": "trans-friendly", "direction": "does_not_belong", "day": 20389,
+     "signed_bytes": "myriad tag v1\n{\"id\":\"page:de.wikipedia.test:7100/wiki/Straße_über\",\"filter\":\"trans-friendly\",\"direction\":\"does_not_belong\",\"day\":20389}",
+     "signature": "jjxelYwDNoS12IyTK-5zUddm3g9JmmpkBCVA54_VFMoN4Xopl6WHewdgx3RZPb4_81jkMpePvONySPYoj0TNAA"},
+    {"id": "page:fr.wikipedia.test:7100/wiki/Île-de-France", "filter": "useful", "direction": "belongs", "day": 20390,
+     "signed_bytes": "myriad tag v1\n{\"id\":\"page:fr.wikipedia.test:7100/wiki/Île-de-France\",\"filter\":\"useful\",\"direction\":\"belongs\",\"day\":20390}",
+     "signature": "MbnOEfV2dVfXrXDwPyAKBu-5nGMuDDpyTyThcSktyClSvUzv07E1NcGhlSmYLWw-gITImuTbFSYtd16IRYuABw"},
+    {"id": "page:example.org/日本語", "filter": "slop", "direction": "belongs", "day": 1,
+     "signed_bytes": "myriad tag v1\n{\"id\":\"page:example.org/日本語\",\"filter\":\"slop\",\"direction\":\"belongs\",\"day\":1}",
+     "signature": "zfzc-sLkcZk_ayeQ9GAr2-ncG3t_thPclVDBjZirFvULEkXmyZHNCzbr3ZFCiNyivm4CI9-ZtgKnvRDBpQf7CQ"}
+  ]
+}

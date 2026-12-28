@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+
+{% block title %}Maintainer - Collective of Myriads{% endblock %}
+
+{% block search %}{% endblock %}
+
+{% block content %}
+  <div class="box login-box">
+    <div class="section-heading"><h2>Maintainer</h2> <span class="tag is-primary is-light">this node</span></div>
+    <p class="muted">The secret from <code>keys/maintainer.token</code> opens the dashboard for eight hours on this browser.</p>
+{% if let Some(message) = error %}
+    <p class="notification is-danger error">{{ message }}</p>
+{% endif %}
+    <form method="post" action="/maintainer/login">
+      <input type="hidden" name="csrf" value="{{ token }}">
+      <div class="field">
+        <label class="label" for="maintainer-secret">Maintainer secret</label>
+        <div class="control">
+          <input class="input" type="password" id="maintainer-secret" name="secret" autocomplete="current-password" required autofocus>
+        </div>
+      </div>
+      <button class="button is-primary" type="submit">Log in</button>
+    </form>
+  </div>
+{% endblock %}

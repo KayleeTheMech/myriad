@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+
+{% block title %}Account - Collective of Myriads{% endblock %}
+
+{% block scripts %}<script type="module" src="/static/js/tagger.js"></script>{% endblock %}
+
+{% block content %}
+  <div class="section-heading page-heading"><svg class="lucide" aria-hidden="true"><use href="/static/lucide.svg#user"/></svg><h2>Account</h2></div>
+  {#- Every form below is for static/js/tagger.js and stays hidden without it; it shows those whose
+      data-when names the browser's state (in, out, foreign). Password inputs carry no name, so
+      no form can post a password. #}
+  <div id="tagger" data-issuer-key="{{ issuer_key }}" data-key-storage="{% if key_storage %}on{% else %}off{% endif %}" data-token="{{ token }}">
+  <p class="notification" data-status>Voting needs a browser with JavaScript: your password never leaves it, and it signs your votes. Without it, your tags still change this node's results at once, and when you send them to a filter's maintainer they count as anonymous reports.</p>
+  <p class="notification is-hidden" data-message role="status"></p>
+  {#- static/js/tagger.js shows it when this browser's certificate has expired or expires within 14 days. #}
+  <p class="notification is-warning is-hidden" data-expiry><span data-expiry-text></span> <a class="button is-small is-warning is-light" href="#recertify" data-renew>New certificate</a></p>
+
+  <form class="is-hidden logout" data-account="logout" data-when="in foreign{% if crate::session::current_user().is_some() %} out{% endif %}" method="post" action="/account">
+    <span class="buttons">
+      <button class="button is-outlined" type="submit"><svg class="lucide" aria-hidden="true"><use href="/static/lucide.svg#log-out"/></svg>Log out</button>
+      {#- Ends the user's sessions on every device too. #}
+      <button class="button is-outlined is-danger" type="submit" name="everywhere" value="yes">Log out everywhere</button>
+    </span>
+  </form>
+
+  <div class="columns">
+  <div class="column">
+  <form class="box is-hidden" data-account="login" data-when="out foreign" method="post" action="/account/login">
+    <h3>Log in</h3>
+    <div class="field">
+      <label class="label" for="login-user">User name</label>
+      <div class="control"><input class="input" id="login-user" type="text" name="user" maxlength="64" autocomplete="username" required></div>
+    </div>
+    <div class="field">
+      <label class="label" for="login-password">Password</label>
+      <div class="control"><input class="input" id="login-password" type="password" data-password autocomplete="current-password" required></div>
+    </div>
+    <button class="button is-primary" type="submit">Log in</button>
+    <p class="forgot muted">Forgot your password? This node cannot reset it: it never learns it. Ask the node's operator for a new invite and register again under a new name; your earlier votes stay with the old name.</p>
+  </form>
+  </div>
+
+  <div class="column">
+  <noscript><p class="box muted">Registering needs a current browser with JavaScript on: the key is made in the browser.</p></noscript>
+  <form class="box is-hidden" data-account="register" data-when="out foreign" method="post" action="/account/register">
+    <h3>Register</h3>
+    <p class="muted">With an invite code from this node's operator.</p>
+    <div class="field">
+      <label class="label" for="register-user">User name</label>
+      <div class="control"><input class="input" id="register-user" type="text" name="user" maxlength="64" autocomplete="username" required></div>
+    </div>
+    <div class="field">
+      <label class="label" for="register-code">Invite code</label>
+      <div class="control"><input class="input" id="register-code" type="text" name="code" autocomplete="off" required></div>
+    </div>
+    <div class="field">
+      <label class="label" for="register-password">Password</label>
+      <div class="control"><input class="input" id="register-password" type="password" data-password autocomplete="new-password" required></div>
+    </div>
+    <div class="field">
+      <label class="label" for="register-repeat">Password again</label>
+      <div class="control"><input class="input" id="register-repeat" type="password" data-repeat autocomplete="new-password" required></div>
+    </div>
+    {% if key_storage %}
+    <div class="field">
+      <label class="checkbox"><input type="checkbox" name="stored" value="on"> Log in from any browser: keep my key at this node, encrypted with my password and a secret of this node. A forgotten password makes it unreadable.</label>
+    </div>
+    {% endif %}
+    <button class="button is-primary" type="submit">Register</button>
+  </form>
+  </div>
+  </div>
+
+  {#- Closed by default: nothing about keys shows until the user asks. #}
+  <details class="box keys is-hidden" data-when="in out foreign">
+    <summary>Keys and backups</summary>
+    <p class="muted">Your votes are signed by a key that lives in this browser; this node certified it for your user name. These forms move, store or replace it.</p>
+
+    <form data-account="backup" data-when="in out foreign" class="is-hidden" method="post" action="/account">
+      <h3>Backup file</h3>
+      <p>The file holds your certificate and your key, encrypted with your password alone, so it opens without this node. Download it to move the key to another browser; upload it there.</p>
+      <div class="field" data-when="in">
+        <button class="button" type="button" data-download>Download the backup file</button>
+      </div>
+      <div class="field">
+        <label class="label" for="backup-file">Backup file to upload</label>
+        <div class="control"><input class="input" id="backup-file" type="file" name="backup" accept=".json,application/json" required></div>
+      </div>
+      <div class="field">
+        <label class="label" for="backup-password">Password</label>
+        <div class="control"><input class="input" id="backup-password" type="password" data-password autocomplete="current-password" required></div>
+      </div>
+      <button class="button is-primary" type="submit">Upload</button>
+    </form>
+
+    {% if key_storage %}
+    <form data-account="storage" data-when="in" class="is-hidden" method="post" action="/account/storage">
+      <h3>Key storage at this node</h3>
+      <p>Store the key this browser holds at this node, encrypted in this browser with your password and a secret of this node, or delete the stored copy.</p>
+      <div class="field" data-user-field>
+        <label class="label" for="storage-user">User name</label>
+        <div class="control"><input class="input" id="storage-user" type="text" name="user" maxlength="64" autocomplete="username" required></div>
+      </div>
+      <div class="field">
+        <label class="label" for="storage-password">Password</label>
+        <div class="control"><input class="input" id="storage-password" type="password" data-password autocomplete="current-password" required></div>
+      </div>
+      <span class="buttons">
+        <button class="button is-primary" type="submit" name="storage" value="on">Store my key</button>
+        <button class="button" type="submit" name="storage" value="off">Delete the stored key</button>
+      </span>
+    </form>
+    {% endif %}
+
+    <form data-account="password" data-when="in" class="is-hidden" method="post" action="/account/password">
+      <h3>Change password</h3>
+      <p>Your key and certificate stay the same; a key stored at this node is re-encrypted with the new password. A backup file downloaded earlier still opens with the old password only.</p>
+      <div class="field" data-user-field>
+        <label class="label" for="password-user">User name</label>
+        <div class="control"><input class="input" id="password-user" type="text" name="user" maxlength="64" autocomplete="username" required></div>
+      </div>
+      <div class="field">
+        <label class="label" for="password-current">Current password</label>
+        <div class="control"><input class="input" id="password-current" type="password" data-password autocomplete="current-password" required></div>
+      </div>
+      <div class="field">
+        <label class="label" for="password-new">New password</label>
+        <div class="control"><input class="input" id="password-new" type="password" data-new autocomplete="new-password" required></div>
+      </div>
+      <div class="field">
+        <label class="label" for="password-repeat">New password again</label>
+        <div class="control"><input class="input" id="password-repeat" type="password" data-repeat autocomplete="new-password" required></div>
+      </div>
+      <button class="button is-primary" type="submit">Change password</button>
+    </form>
+
+    <form id="recertify" data-account="recertify" data-when="in" class="is-hidden" method="post" action="/account/recertify">
+      <h3>New certificate</h3>
+      <p>After a lost or leaked key: this browser makes a new key and this node certifies it. Your previous certificate stops counting, on every device.</p>
+      <div class="field" data-user-field>
+        <label class="label" for="recertify-user">User name</label>
+        <div class="control"><input class="input" id="recertify-user" type="text" name="user" maxlength="64" autocomplete="username" required></div>
+      </div>
+      <div class="field">
+        <label class="label" for="recertify-password">Password</label>
+        <div class="control"><input class="input" id="recertify-password" type="password" data-password autocomplete="current-password" required></div>
+      </div>
+      {% if key_storage %}
+      <div class="field">
+        <label class="checkbox"><input type="checkbox" name="stored" value="on"> Store the new key at this node, encrypted with my password and a secret of this node.</label>
+      </div>
+      {% endif %}
+      <button class="button is-primary" type="submit">Make a new certificate</button>
+    </form>
+  </details>
+  </div>
+{% endblock %}

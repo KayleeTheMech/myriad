@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+
+{% block title %}Index your webpage - Collective of Myriads{% endblock %}
+
+{% block scripts %}{% if challenge.is_some() %}<script src="/static/js/submit.js" defer></script>{% endif %}{% endblock %}
+
+{% block content %}
+  <h2>Index your webpage</h2>
+  {% if let Some(outcome) = outcome %}
+  <p class="notification {% if outcome.ok %}is-success{% else %}is-danger error{% endif %}">{{ outcome.message }}</p>
+  <p><a href="/submit">Submit another address</a></p>
+  {% endif %}
+  {% if let Some(challenge) = challenge %}
+  <p>Give this node one address to crawl. It fetches the page, follows its links within the node's limits and obeys robots.txt. Before sending, your browser solves a small puzzle that slows down scripted submissions; it takes a moment.</p>
+  <form method="post" action="/submit" id="submit-form" data-challenge="{{ challenge }}">
+    <input type="hidden" name="challenge" value="{{ challenge }}">
+    <input type="hidden" name="nonce" value="" id="submit-nonce">
+    <div class="field has-addons">
+      <div class="control is-expanded">
+        <input class="input" type="url" name="url" placeholder="https://example.org/" aria-label="Address of your webpage" maxlength="2048" required>
+      </div>
+      <div class="control">
+        <button class="button is-primary" type="submit" id="submit-button" disabled>Submit</button>
+      </div>
+    </div>
+    <p class="pow-status help" id="submit-status" role="status">JavaScript is needed to submit an address. Searching works without it.</p>
+  </form>
+  {% endif %}
+{% endblock %}

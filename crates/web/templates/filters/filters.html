@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block title %}Filters - Collective of Myriads{% endblock %}
+
+{% block stats %}{% include "partials/stats.html" %}{% endblock %}
+
+{% block scripts %}<script type="module" src="/static/js/filters.js"></script>{% endblock %}
+
+{% block content %}
+  <div class="section-heading page-heading"><svg class="lucide" aria-hidden="true"><use href="/static/lucide.svg#list"/></svg><h2>Filters this node uses</h2></div>
+  <p class="muted">Label filters mark results, and each search can favor or disfavor them under "Ranking"; block filters keep pages out of the index. Each filter is signed and released by the node that hosts it. <a href="/subscribe">Add a filter</a> by its locator.</p>
+{% if filters.is_empty() %}
+  <p class="notification is-warning">The engine lists no subscriptions.</p>
+{% endif %}
+{% for filter in filters %}
+  <section class="box filter-card">
+    <div class="section-heading"><span class="{{ filter.tone_class }}">{{ filter.name }}</span><h3>{{ filter.title }}</h3></div>
+    <p class="facts">{{ filter.usage }}<span class="sep">·</span>hosted by <span class="url">{{ filter.maintainer }}</span>{% if let Some((fingerprint, key)) = filter.host %}, key <span class="fingerprint" title="{{ key }}">{{ fingerprint }}</span>{% endif %}{% if let Some(release) = filter.release %}<span class="sep">·</span>released {{ release.released }}, expires {{ release.expires }}<span class="sep">·</span>sized for {{ release.capacity }} entries{% else %}<span class="sep">·</span>no release taken yet{% endif %}</p>
+    <p class="description muted">{{ filter.description }}</p>
+    {% if let Some(paused) = filter.paused %}
+    <p class="notification is-warning filter-paused"><strong>Paused.</strong> {{ paused }}.</p>
+    {% endif %}
+    {% if let Some((used, cap)) = filter.outside %}
+    <p class="notification is-info filter-outside"><strong>Outside the trusted network.</strong> This filter's host is not one this node trusts. It applies to your searches on this node only and is never sent to other nodes. You hold {{ used }} of at most {{ cap }} such filters.</p>
+    {% endif %}
+    {% if filter.block %}
+    <p class="block-note muted">A block filter is configuration, set for the deployment: it is not created or retired on a dashboard.</p>
+    {% endif %}
+    {% if let Some(criteria) = filter.criteria %}
+    <details class="criteria">
+      <summary>What belongs on it</summary>
+      <p class="muted">{{ criteria }}</p>
+    </details>
+    {% endif %}
+    {% if let Some((url, key, locator)) = filter.locator %}
+    {#- One click selects the whole locator (CSS user-select), so copying needs no script; static/js/filters.js adds the Copy button. #}
+    <p class="locator muted">Locator: <code class="locator-text" id="locator-{{ loop.index }}">{{ locator }}</code> <button class="button is-small is-text copy-locator is-hidden" type="button" data-copy="locator-{{ loop.index }}">Copy</button></p>
+    {% if !filter.block && filter.own.is_none() %}
+    <p class="help locator-help">To use this filter on a node, copy the locator and paste it on that node's <em>Add a filter</em> page (<a href="/subscribe">this node's</a>), also if "Subscribe from your node" does not reach it.</p>
+    {% endif %}
+    {% if let Some(own) = filter.own %}
+    <form method="post" action="/filters/unsubscribe" class="inline">
+      <input type="hidden" name="csrf" value="{{ token }}">
+      <input type="hidden" name="url" value="{{ own }}">
+      <button class="button is-small is-outlined" type="submit">Unsubscribe</button>
+    </form>
+    {% else if !filter.block %}
+    {#- A plain GET to this node's /subscribe (D0059); static/js/filters.js sends it to the visitor's home node instead when one is given: the host never learns the subscription. #}
+    <form method="get" action="/subscribe" class="inline subscribe-from-home" data-home-subscribe>
+      <input type="hidden" name="filter" value="{{ url }}">
+      <input type="hidden" name="key" value="{{ key }}">
+      <span class="field has-addons">
+        <span class="control"><input class="input is-small home-node is-hidden" type="text" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="Your node, e.g. 192.168.1.20:8080" aria-label="Your node's address" data-home></span>
+        <span class="control"><button class="button is-small is-outlined" type="submit">Subscribe from your node</button></span>
+      </span>
+    </form>
+    {% endif %}
+    {% endif %}
+  </section>
+{% endfor %}
+{% endblock %}
