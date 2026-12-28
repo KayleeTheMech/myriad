@@ -373,7 +373,8 @@ mod tests {
                 .unwrap()
         };
         until(async || {
-            stats().await.filters.iter().all(|l| l.applied) && stats().await.filters.len() == 2
+            let filters = stats().await.filters;
+            filters.len() == 2 && filters.iter().all(|l| l.applied)
         })
         .await;
         let mut filters = stats().await.filters;
