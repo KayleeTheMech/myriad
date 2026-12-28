@@ -1,0 +1,55 @@
+[Unit]
+Description=MyriadNode filters (optional filter maintainer: public :29175, maintainer :29176)
+Documentation=file:///etc/myriad/filters.toml
+PartOf=myriad.target
+After=network-online.target time-sync.target myriad-engine.service
+Wants=network-online.target time-sync.target
+
+[Service]
+Type=exec
+User=myriad
+Group=myriad
+ExecStart=@LIBEXECDIR@/filters
+Restart=on-failure
+RestartSec=3
+# Two listeners of 512 connections each, plus outgoing sockets.
+LimitNOFILE=65536
+
+# Optional: not enabled by the install. The filters key, the maintainer token and the store live in
+# /var/lib/myriad/filters. The public API (29175, from the file) is the one peers reach; the
+# maintainer API (29176) stays on loopback in the file. To publish these filters, set the engine's
+# hosted_filters_url (and public_filters_url) in /etc/myriad/engine.toml.
+# Variables beat /etc/myriad/filters.toml: change this with `systemctl edit myriad-filters`.
+StateDirectory=myriad/filters
+StateDirectoryMode=0700
+Environment=MYRIAD_DATA_DIR=/var/lib/myriad/filters
+
+# Sandbox
+UMask=0077
+NoNewPrivileges=true
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+ProtectProc=invisible
+ProcSubset=pid
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+
+[Install]
+WantedBy=myriad.target

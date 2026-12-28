@@ -1,0 +1,12 @@
+# Added by `make congress-node REHEARSAL=1 TLS_NAME=<name> TLS_INTERNAL=1` after compose/congress-tls.yml:
+# Caddy uses its internal CA for the made-up name (no ACME, no DNS) so TLS mode can be rehearsed on
+# one machine. The Makefile adds this file only with REHEARSAL=1; a real congress run never gets it.
+
+services:
+  caddy:
+    # Rootless podman cannot bind ports below 1024; set both to 80 and 443 where it can.
+    environment:
+      CADDY_HTTP_PORT: ${CADDY_HTTP_PORT:-8880}
+      CADDY_HTTPS_PORT: ${CADDY_HTTPS_PORT:-8443}
+    volumes:
+      - ./docker/Caddyfile.congress-rehearsal:/etc/caddy/Caddyfile:ro

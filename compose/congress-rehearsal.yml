@@ -1,0 +1,21 @@
+# Added by `make congress-node REHEARSAL=1` after compose/congress.yml: the rehearsal of
+# a congress node without the congress network. The crawler crawls the testbed instead of the
+# real web: it joins the testbed network of the project `myriad-rehearsal`, which the
+# Makefile starts once for both roles (mock sites, Wikipedia with WIKIPEDIA_SERVER=1), and treats
+# the testbed's range as public, as the compose nodes do.
+# The testbed network is docker-compose.yml's, with the same 10.99.0.0/24 (and intranet 10.99.1.0/24):
+# a rehearsal and `make up`, `make demo` or the feature tests cannot run side by side (the runtime
+# refuses the second network with that range). Run one or the other.
+
+services:
+  crawler-1:
+    environment:
+      MYRIAD_LOCAL_CIDRS: 10.99.0.0/24
+    networks: !override
+      node-1:
+      rehearsal-testbed:
+
+networks:
+  rehearsal-testbed:
+    external: true
+    name: myriad-rehearsal_testbed

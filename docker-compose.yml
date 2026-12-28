@@ -1,0 +1,450 @@
+# Three federated nodes (D0011), each index, crawler, engine and web, plus the mock sites and the
+# filter maintainer `filters-1` on node 1 (D0013).
+# Host ports: node 1 on 8080 and 29171-29173, node 2 on 8081 and 29181-29183, node 3 on 8082 and
+# 29191-29193; filters-1 on 29175 (public) and 29176 (maintainer); mock sites on 29900, Wikipedia
+# on 29901, intranet.test on 29902. The federation port 29174 is published by no node here;
+# `make up-node` adds compose/node.yml for that; the other overlays in compose/ are named after
+# their make targets.
+# Seeds, peers, subscriptions and keys come from the Makefile (`make up`, `make up-node`); the
+# defaults below are the seeds of D0011's table without Wikipedia, without peers and without
+# subscriptions.
+
+name: myriad
+
+x-build: &build
+  context: .
+  dockerfile: docker/Dockerfile
+
+# Caps every container's log: podman's default k8s-file driver is unlimited. `json-file` is
+# podman's alias for it; podman honours `max-size` (the file is truncated at the limit) and, as far
+# as known, ignores `max-file`, which docker honours.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "3"
+
+x-index: &index
+  logging: *logging
+  image: myriad/index:dev
+  build:
+    <<: *build
+    args:
+      SERVICE: index
+
+x-index-env: &index-env
+  MYRIAD_DATA_DIR: /data
+  # Favor, disfavor and slop shares come through the node's engine (D0052).
+  MYRIAD_FILTER_POLL_SECS: "5"
+
+x-crawler: &crawler
+  logging: *logging
+  image: myriad/crawler:dev
+  build:
+    <<: *build
+    args:
+      SERVICE: crawler
+
+# Crawls the testbed on start (D0104) and applies block filters from the node's
+# engine (D0053).
+x-crawler-env: &crawler-env
+  MYRIAD_DATA_DIR: /data
+  MYRIAD_LOCAL_CIDRS: 10.99.0.0/24
+  MYRIAD_HOST_INTERVAL_MS: "0"
+  MYRIAD_MAX_PAGES_PER_HOST: ${MYRIAD_MAX_PAGES:-200}
+  MYRIAD_MAX_DEPTH: "10"
+  MYRIAD_FILTER_POLL_SECS: "5"
+  # glibc gives each busy thread a malloc arena; their fragments made the crawler's memory climb
+  # through long crawls, two kept it flat (docs/operator.md, "Memory, measured").
+  MALLOC_ARENA_MAX: "2"
+
+x-engine: &engine
+  logging: *logging
+  image: myriad/engine:dev
+  build:
+    <<: *build
+    args:
+      SERVICE: engine
+
+x-engine-env: &engine-env
+  MYRIAD_DATA_DIR: /data
+  MYRIAD_SUBSCRIPTION_POLL_SECS: "5"
+  # Node 1 is the community root (D0073): it issues node certificates and the revocation list.
+  MYRIAD_ROOT: ${MYRIAD_ROOT:-}
+  MYRIAD_ROOT_POLL_SECS: "5"
+  # A block filter's next holder is followed after this silence (D0061); the container tests
+  # export HOLDER_SILENCE_SECS=15, every other setup keeps the service default.
+  MYRIAD_HOLDER_SILENCE_SECS: ${HOLDER_SILENCE_SECS:-21600}
+
+x-mock-sites: &mock-sites
+  logging: *logging
+  image: myriad/mock-sites:dev
+  build:
+    <<: *build
+    args:
+      SERVICE: mock-sites
+      PACKAGE: testbed
+  environment:
+    # The generated web; tests read the manifests, so any seed works (plan section 4, phase 4).
+    MYRIAD_MOCK_SEED: ${MYRIAD_MOCK_SEED:-20261025}
+
+x-web: &web
+  logging: *logging
+  image: myriad/web:dev
+  build:
+    <<: *build
+    args:
+      SERVICE: web
+
+services:
+  # --- node 1 -------------------------------------------------------------------------------------
+  index-1:
+    <<: *index
+    environment:
+      <<: *index-env
+      MYRIAD_ENGINE_URL: http://engine-1:29173
+    volumes:
+      - index-data-1:/data
+    ports:
+      - "127.0.0.1:29171:29171"
+    networks: [node-1]
+
+  crawler-1:
+    <<: *crawler
+    environment:
+      <<: *crawler-env
+      MYRIAD_INDEX_URL: http://index-1:29171
+      MYRIAD_ENGINE_URL: http://engine-1:29173
+      MYRIAD_SEEDS: ${MYRIAD_SEEDS_1:-http://blog.test:29900/,http://news-a.test:29900/,http://mixed-a.test:29900/}
+      MYRIAD_PRIVATE_SEEDS: http://intranet.test:29900/
+    volumes:
+      - crawler-data-1:/data
+    ports:
+      - "127.0.0.1:29172:29172"
+    networks:
+      node-1:
+      testbed:
+        ipv4_address: 10.99.0.201
+      intranet:
+        ipv4_address: 10.99.1.201
+    depends_on: [index-1]
+
+  engine-1:
+    <<: *engine
+    environment:
+      <<: *engine-env
+      MYRIAD_INDEX_URL: http://index-1:29171
+      MYRIAD_CRAWLER_URL: http://crawler-1:29172
+      MYRIAD_PEERS: ${MYRIAD_PEERS_1:-}
+      MYRIAD_SUBSCRIPTIONS: ${MYRIAD_SUBSCRIPTIONS_1:-}
+      # filters-1 runs on this node; its signed filter index goes into /federation/info (item 7).
+      MYRIAD_HOSTED_FILTERS_URL: http://filters-1:29175
+      # The web forwards each visitor's address, so account limits apply per visitor (D0065).
+      MYRIAD_TRUSTED_PROXIES: 10.99.21.10
+    volumes:
+      - engine-data-1:/data
+    ports:
+      - "127.0.0.1:29173:29173"
+    networks: [node-1, federation]
+    depends_on: [index-1]
+
+  # Every node's web serves the maintainer dashboard (D0086, D0086); the Makefile copies
+  # keys/maintainer.token (node 1, the same token as filters-1's) or keys/dashboard-N.token into
+  # its volume. The fixed address is the one its engine trusts for `X-Forwarded-For`.
+  web-1:
+    <<: *web
+    environment:
+      MYRIAD_ENGINE_URL: http://engine-1:29173
+      MYRIAD_CRAWLER_URL: http://crawler-1:29172
+      MYRIAD_MAINTAINER_TOKEN_FILE: /data/maintainer.token
+      # The dashboard's Labels panel creates and retires filters-1's labels (D0058) with the same token.
+      MYRIAD_FILTERS_MAINTAINER_URL: http://filters-1:29176
+      # User sessions (D0078) are kept in sessions.json here.
+      MYRIAD_DATA_DIR: /data
+      # The demo and its tests show peers without a login.
+      MYRIAD_PEERS_SHOWN_TO: everyone
+      # Raised by the container-test targets (CONNECTIONS_PER_ADDRESS=512); the service default
+      # of 64 otherwise.
+      MYRIAD_CONNECTIONS_PER_ADDRESS: ${CONNECTIONS_PER_ADDRESS:-64}
+    volumes:
+      - web-data-1:/data
+    ports:
+      - "127.0.0.1:8080:8080"
+    networks:
+      node-1:
+        ipv4_address: 10.99.21.10
+    depends_on: [engine-1]
+
+  # --- node 2 -------------------------------------------------------------------------------------
+  index-2:
+    <<: *index
+    environment:
+      <<: *index-env
+      MYRIAD_ENGINE_URL: http://engine-2:29173
+    volumes:
+      - index-data-2:/data
+    ports:
+      - "127.0.0.1:29181:29171"
+    networks: [node-2]
+
+  crawler-2:
+    <<: *crawler
+    environment:
+      <<: *crawler-env
+      MYRIAD_INDEX_URL: http://index-2:29171
+      MYRIAD_ENGINE_URL: http://engine-2:29173
+      MYRIAD_SEEDS: ${MYRIAD_SEEDS_2:-http://blog.test:29900/,http://news-b.test:29900/,http://mixed-b.test:29900/}
+    volumes:
+      - crawler-data-2:/data
+    ports:
+      - "127.0.0.1:29182:29172"
+    networks:
+      node-2:
+      testbed:
+        ipv4_address: 10.99.0.202
+    depends_on: [index-2]
+
+  engine-2:
+    <<: *engine
+    environment:
+      <<: *engine-env
+      MYRIAD_INDEX_URL: http://index-2:29171
+      MYRIAD_CRAWLER_URL: http://crawler-2:29172
+      MYRIAD_PEERS: ${MYRIAD_PEERS_2:-}
+      MYRIAD_SUBSCRIPTIONS: ${MYRIAD_SUBSCRIPTIONS_2:-}
+      # The web forwards each visitor's address, so account limits apply per visitor (D0065).
+      MYRIAD_TRUSTED_PROXIES: 10.99.22.10
+    volumes:
+      - engine-data-2:/data
+    ports:
+      - "127.0.0.1:29183:29173"
+    networks: [node-2, federation]
+    depends_on: [index-2]
+
+  web-2:
+    <<: *web
+    environment:
+      MYRIAD_ENGINE_URL: http://engine-2:29173
+      MYRIAD_CRAWLER_URL: http://crawler-2:29172
+      MYRIAD_MAINTAINER_TOKEN_FILE: /data/maintainer.token
+      # User sessions (D0078) are kept in sessions.json here.
+      MYRIAD_DATA_DIR: /data
+      MYRIAD_PEERS_SHOWN_TO: everyone
+    volumes:
+      - web-data-2:/data
+    ports:
+      - "127.0.0.1:8081:8080"
+    networks:
+      node-2:
+        ipv4_address: 10.99.22.10
+    depends_on: [engine-2]
+
+  # --- node 3 -------------------------------------------------------------------------------------
+  index-3:
+    <<: *index
+    environment:
+      <<: *index-env
+      MYRIAD_ENGINE_URL: http://engine-3:29173
+    volumes:
+      - index-data-3:/data
+    ports:
+      - "127.0.0.1:29191:29171"
+    networks: [node-3]
+
+  crawler-3:
+    <<: *crawler
+    environment:
+      <<: *crawler-env
+      MYRIAD_INDEX_URL: http://index-3:29171
+      MYRIAD_ENGINE_URL: http://engine-3:29173
+      MYRIAD_SEEDS: ${MYRIAD_SEEDS_3:-http://blog.test:29900/,http://slop-a.test:29900/,http://slop-b.test:29900/}
+    volumes:
+      - crawler-data-3:/data
+    ports:
+      - "127.0.0.1:29192:29172"
+    networks:
+      node-3:
+      testbed:
+        ipv4_address: 10.99.0.203
+    depends_on: [index-3]
+
+  engine-3:
+    <<: *engine
+    environment:
+      <<: *engine-env
+      MYRIAD_INDEX_URL: http://index-3:29171
+      MYRIAD_CRAWLER_URL: http://crawler-3:29172
+      MYRIAD_PEERS: ${MYRIAD_PEERS_3:-}
+      MYRIAD_SUBSCRIPTIONS: ${MYRIAD_SUBSCRIPTIONS_3:-}
+      # Node 3 takes only filters-1's block filter, as before engines followed a host's labels (2.14);
+      # its users subscribe to labels themselves (D0078).
+      MYRIAD_EXCLUDED_LABELS: useful,transphobic,trans-friendly
+      # The web forwards each visitor's address, so account limits apply per visitor (D0065).
+      MYRIAD_TRUSTED_PROXIES: 10.99.23.10
+    volumes:
+      - engine-data-3:/data
+    ports:
+      - "127.0.0.1:29193:29173"
+    networks: [node-3, federation]
+    depends_on: [index-3]
+
+  web-3:
+    <<: *web
+    environment:
+      MYRIAD_ENGINE_URL: http://engine-3:29173
+      MYRIAD_CRAWLER_URL: http://crawler-3:29172
+      MYRIAD_MAINTAINER_TOKEN_FILE: /data/maintainer.token
+      # User sessions (D0078) are kept in sessions.json here.
+      MYRIAD_DATA_DIR: /data
+      MYRIAD_PEERS_SHOWN_TO: everyone
+    volumes:
+      - web-data-3:/data
+    ports:
+      - "127.0.0.1:8082:8080"
+    networks:
+      node-3:
+        ipv4_address: 10.99.23.10
+    depends_on: [engine-3]
+
+  # --- filter maintainer --------------------------------------------------------------------------
+  # Maintains every filter for all nodes, on node 1, the developer's node (D0056). It
+  # judges certificate issuers by node 1's peer trust. All engines reach both its ports on
+  # `federation`; the maintainer port 29176 answers only with the token from `make keys`.
+  filters-1:
+    logging: *logging
+    image: myriad/filters:dev
+    build:
+      <<: *build
+      args:
+        SERVICE: filters
+    environment:
+      MYRIAD_DATA_DIR: /data
+      MYRIAD_FILTERS: slop block,useful label,transphobic label,trans-friendly label
+      MYRIAD_PEERS: ${MYRIAD_PEERS_1:-}
+      MYRIAD_MAINTAINER_NODE_KEY: ${MYRIAD_NODE_KEY_1:-}
+      MYRIAD_RELEASE_INTERVAL_SECS: ${MYRIAD_RELEASE_INTERVAL_SECS:-30}
+      # The test harness sends every tagger's votes from the host's one address.
+      MYRIAD_TAG_RATE_PER_IP: ${MYRIAD_TAG_RATE_PER_IP:-2,20}
+      MYRIAD_MAINTAINER_BIND: 0.0.0.0:29176
+      # Votes through a node the root certified count (D0073); revoked keys come from node 1's
+      # engine, which holds the root-signed list (PQ13).
+      MYRIAD_ROOT: ${MYRIAD_ROOT:-}
+      MYRIAD_REVOCATIONS_URL: ${MYRIAD_REVOCATIONS_URL:-}
+      MYRIAD_ROOT_POLL_SECS: "5"
+      # A later holder of a block filter releases after this silence of the earlier ones (D0061).
+      MYRIAD_HOLDER_SILENCE_SECS: ${HOLDER_SILENCE_SECS:-21600}
+      # The harness sends many tags at once from one address; the container-test targets export
+      # CONNECTIONS_PER_ADDRESS=512, every other setup keeps the service default of 32.
+      MYRIAD_CONNECTIONS_PER_ADDRESS: ${CONNECTIONS_PER_ADDRESS:-32}
+      # The harness forms verdicts from many taggers of nodes 1 and 2, the only issuers filters-1
+      # accepts, so D0055's one counted vote per issuer (default 1) is lifted here; the filters unit
+      # tests cover it. The crawled-id and sample checks stay off: the filters tests vote on
+      # pages only nodes 2 and 3 crawl.
+      # `make feature-test`'s per-issuer phase restarts filters-1 with 1 and a minimum of 2.
+      MYRIAD_VOTES_PER_ISSUER: ${MYRIAD_VOTES_PER_ISSUER:-1000}
+      MYRIAD_VERDICT_MIN_VOTES: ${MYRIAD_VERDICT_MIN_VOTES:-3}
+      # Days before a certificate's votes count. `make feature-test` restarts filters-1 with 0 for
+      # the vote-path test, whose users hold certificates issued today.
+      MYRIAD_TAG_PROBATION_DAYS: ${MYRIAD_TAG_PROBATION_DAYS:-7}
+      # Title, description, criteria and tone per filter, signed into `GET /filters` (item 7).
+      MYRIAD_FILTERS_META: /etc/myriad/filters-meta.json
+      # After each release the label filters' entries go to node 1's index, which then holds node
+      # 1's own filters exactly as terms (D0045).
+      MYRIAD_INDEX_URL: http://index-1:29171
+    volumes:
+      - filters-data:/data
+      - ./config/filters-meta.json:/etc/myriad/filters-meta.json:ro
+    ports:
+      - "127.0.0.1:29175:29175"
+      - "127.0.0.1:29176:29176"
+    networks: [node-1, federation]
+
+  # --- test web -----------------------------------------------------------------------------------
+  # Generated test web, only on the `testbed` network, which the crawlers treat as the live web.
+  mock-sites:
+    <<: *mock-sites
+    ports:
+      - "127.0.0.1:29900:29900"
+    networks:
+      testbed:
+        aliases: [blog.test, news-a.test, news-b.test, mixed-a.test, mixed-b.test, slop-a.test, slop-b.test]
+
+  # A private host: its network is not excepted, so only node 1's private crawl may fetch it.
+  intranet:
+    <<: *mock-sites
+    environment:
+      MYRIAD_MOCK_HOSTS: intranet.test=100
+      MYRIAD_MOCK_SEED: ${MYRIAD_MOCK_SEED:-20261025}
+    ports:
+      - "127.0.0.1:29902:29900"
+    networks:
+      intranet:
+        aliases: [intranet.test]
+
+  # de/fr/en.wikipedia.test from `make testbed-data`; only with the `wikipedia` profile, since CI
+  # has no data (D0104).
+  wikipedia:
+    <<: *mock-sites
+    profiles: [wikipedia]
+    environment:
+      MYRIAD_MOCK_HOSTS: ""
+      MYRIAD_WIKIPEDIA_DIR: /wikipedia
+    volumes:
+      - ${MYRIAD_TESTBED_DATA:-./testbed-data}/wikipedia:/wikipedia:ro
+    ports:
+      - "127.0.0.1:29901:29900"
+    networks:
+      testbed:
+        aliases: [de.wikipedia.test, fr.wikipedia.test, en.wikipedia.test]
+
+networks:
+  # One network per node, so no node reaches another node's index or crawler. Engines share
+  # `federation`, where their user API 29173 is reachable too (D0011).
+  # Fixed subnets, so each web's address is known to its engine; dynamic addresses come from the
+  # upper half. Run `make down` first if an older `make up` created these networks: an existing
+  # network keeps its old subnet.
+  node-1:
+    ipam:
+      config:
+        - subnet: 10.99.21.0/24
+          ip_range: 10.99.21.128/25
+  node-2:
+    ipam:
+      config:
+        - subnet: 10.99.22.0/24
+          ip_range: 10.99.22.128/25
+  node-3:
+    ipam:
+      config:
+        - subnet: 10.99.23.0/24
+          ip_range: 10.99.23.128/25
+  # Engines only; peers talk on port 29174 here.
+  federation:
+  # The crawlers' MYRIAD_LOCAL_CIDRS lists this subnet. Dynamic addresses stay below .128 here
+  # and on `intranet`, so the crawlers' fixed addresses, by which `/requests.json` tells them
+  # apart, never collide.
+  testbed:
+    ipam:
+      config:
+        - subnet: 10.99.0.0/24
+          ip_range: 10.99.0.0/25
+  intranet:
+    ipam:
+      config:
+        - subnet: 10.99.1.0/24
+          ip_range: 10.99.1.0/25
+
+volumes:
+  index-data-1:
+  index-data-2:
+  index-data-3:
+  engine-data-1:
+  engine-data-2:
+  engine-data-3:
+  filters-data:
+  web-data-1:
+  web-data-2:
+  web-data-3:
+  crawler-data-1:
+  crawler-data-2:
+  crawler-data-3:

@@ -1,0 +1,18 @@
+# Added by `make congress-node REHEARSAL=1 HOSTNET=1` after compose/congress-hostnet.yml: the crawler
+# on the host network cannot join the testbed network (a rootless bridge lives in its own network
+# namespace) and refuses loopback, so it reaches the mock sites through the LAN address, where
+# compose/rehearsal-lan.yml publishes them. The mock sites' names resolve to that address and it is
+# the only local range. The Wikipedia host needs port 29901 and is not part of this rehearsal.
+
+services:
+  crawler-1:
+    environment:
+      MYRIAD_LOCAL_CIDRS: ${LAN_IP:?set LAN_IP}/32
+    extra_hosts:
+      - "blog.test:${LAN_IP:?set LAN_IP}"
+      - "news-a.test:${LAN_IP}"
+      - "news-b.test:${LAN_IP}"
+      - "mixed-a.test:${LAN_IP}"
+      - "mixed-b.test:${LAN_IP}"
+      - "slop-a.test:${LAN_IP}"
+      - "slop-b.test:${LAN_IP}"

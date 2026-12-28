@@ -1,0 +1,56 @@
+# Caddy in front of every exposed port of a congress node (docs/operator.md, "Congress nodes on
+# systemd"). Caddy is the only listener on the network: the web on 80 and 443, the engine's
+# federation on 29174 and the filters service's public API on 29175, one port per service so paths never
+# mix. Every service listens on 127.0.0.1 and trusts Caddy's X-Forwarded-For, which names the
+# visitor's or peer's real address (Caddy replaces any such header a client sends).
+#
+# The placeholders are the install's: the sites are the public name (TLS_NAME, a Let's Encrypt
+# certificate, ports 80 and 443 reachable from the internet) or http://<LAN address> (PLAIN_LAN=1,
+# plain HTTP for a private network); LAN_IP is where 29174 and 29175 are answered, since the services
+# hold the same ports on 127.0.0.1. 29173 (engine user API), 29176 (filters maintainer API), the index
+# and the crawler are never proxied. No login: the web's pages are public, its dashboard has its own
+# token login, federation requests are signed.
+
+{
+	# The admin API on localhost:2019 would be open to every local process. Off: a changed
+	# Caddyfile takes effect on a restart.
+	admin off
+	# No request logs: URLs carry search queries (D0006).
+	log default {
+		exclude http.log.access http.log.error http.handlers
+	}
+	# A client must send its request head and body within 10 s, as the services themselves require.
+	servers {
+		timeouts {
+			read_header 10s
+			read_body 10s
+		}
+	}
+}
+
+@CONGRESS_WEB_SITE@ {
+	reverse_proxy 127.0.0.1:8080
+}
+
+# Bodies are read whole before the service is asked, so a slow client holds a Caddy connection, not
+# one of the service's, and are capped at the largest valid ones (50,176 and 20,480 bytes). Caddy
+# 2.6 (Debian 12) spells the buffering `buffer_requests`; later versions also read `request_buffers`.
+@CONGRESS_WEB_SITE@:29174 {
+	bind @LAN_IP@
+	request_body {
+		max_size 64KB
+	}
+	reverse_proxy 127.0.0.1:29174 {
+		buffer_requests
+	}
+}
+
+@CONGRESS_WEB_SITE@:29175 {
+	bind @LAN_IP@
+	request_body {
+		max_size 32KB
+	}
+	reverse_proxy 127.0.0.1:29175 {
+		buffer_requests
+	}
+}

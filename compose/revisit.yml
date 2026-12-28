@@ -1,0 +1,13 @@
+# Added by `make revisit-test`: node 1 and the mock sites as `make up-node` starts them, with a
+# continuous crawl (D0028) that revisits every page once its last fetch is
+# MYRIAD_REVISIT_INTERVAL_S old. crates/testbed/tests/revisit.rs checks it.
+
+services:
+  crawler-1:
+    environment:
+      MYRIAD_REVISIT_INTERVAL_S: ${MYRIAD_REVISIT_INTERVAL_S:-15}
+
+  # No filters-1 on a single node.
+  engine-1:
+    environment:
+      MYRIAD_HOSTED_FILTERS_URL: !reset null

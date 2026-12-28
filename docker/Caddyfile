@@ -1,0 +1,61 @@
+# TLS reverse proxy for a hosted node (docs/hosting.md, compose/hosting.yml).
+# MYRIAD_PUBLIC_NAME is the node's DNS name: a public name gets a Let's Encrypt or ZeroSSL
+# certificate (ports 80 and 443 reachable from the internet); an IP address or a name under
+# .internal, .home.arpa or .local gets a certificate from Caddy's own CA, which peers must trust.
+#
+# One port per service, so paths never mix (the web's /tags and the filters' POST /tags):
+#   443    web UI, behind the logins in keys/web/users (`make web-user`), except /display,
+#          /display/data and /static/*
+#   29174  federation (requests are signed; no login)
+#   29175  public API of filters-1 (releases, tag submission; no login). 29176 is never proxied.
+# The engine's user API 29173, the index 29171 and the crawler 29172 are never proxied.
+
+{
+	# No request logs: URLs carry search queries (D0006). Access logs are off unless a site
+	# enables `log`; handler errors and the handlers' own warnings (the reverse proxy logs the
+	# request, URI included, when a client aborts) would log the request URI, so they are dropped.
+	log default {
+		exclude http.log.access http.log.error http.handlers
+	}
+	# Clients send no SNI for an IP address; meant for a node named by its IP (unverified, D4.5).
+	default_sni {$MYRIAD_PUBLIC_NAME}
+	# A client must send its request head and body within 10 s, as the services themselves
+	# require; otherwise slow requests through the proxy would hold the services' connections.
+	servers {
+		timeouts {
+			read_header 10s
+			read_body 10s
+		}
+	}
+}
+
+{$MYRIAD_PUBLIC_NAME} {
+	# The display is a public kiosk page: it and the embedded static files it loads need no login.
+	@private not path /display /display/data /static/*
+	basic_auth @private {
+		import /etc/caddy/web/users
+	}
+	reverse_proxy web-1:8080 {
+		# The web answers only localhost-like or single-label Host headers (DNS-rebinding
+		# guard); Caddy itself serves only MYRIAD_PUBLIC_NAME, so the guard's job is done here.
+		header_up Host {upstream_hostport}
+		# The login is Caddy's; the web never needs the credentials.
+		header_up -Authorization
+	}
+}
+
+# Bodies are read whole before the service is asked, so a slow client holds a Caddy connection,
+# not one of the service's (the federation listener caps connections per address, and Caddy is
+# one trusted address). The buffers fit the largest valid bodies, 50,176 and 20,480 bytes, except
+# the evidence batches of /federation/known (up to 2,621,440), which no deployment sends.
+{$MYRIAD_PUBLIC_NAME}:29174 {
+	reverse_proxy engine-1:29174 {
+		request_buffers 64KiB
+	}
+}
+
+{$MYRIAD_PUBLIC_NAME}:29175 {
+	reverse_proxy filters-1:29175 {
+		request_buffers 32KiB
+	}
+}

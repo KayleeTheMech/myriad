@@ -1,0 +1,25 @@
+# The filters service of the Pi congress node (D0097), holder 2 of the block filter (D0061): only what
+# differs from the defaults in config/filters.toml. `make congress-node ROLE=pi` starts it and mounts
+# this file at /etc/myriad/filters.toml; a variable beats a key here, so compose/congress.yml sets
+# MYRIAD_VERDICT_MIN_VOTES to the same 2 as `verdict_min_votes` below (config-check compares).
+#
+# It takes tags like the strong node's service but releases a block filter only while the holders
+# before it in the root's order (`make congress-order` on the strong node) stay silent for
+# MYRIAD_HOLDER_SILENCE_SECS (compose/congress.yml, 2 hours). Its filters key and maintainer token
+# are the Pi's own: keys/filters-pi.key and keys/maintainer-pi.token, installed by `make congress-node`.
+#
+# The site's values come as variables from the Makefile, never from this file:
+#   MYRIAD_PEERS             (PEER)            the strong node's entry; its taggers are the second issuer
+#   MYRIAD_ROOT              (PEER, ROOT)      the community root: the strong node
+#   MYRIAD_TAG_PROBATION_DAYS (PROBATION_DAYS) days before a certificate's votes count (default 7)
+
+# A community of the two congress nodes is two issuers; with one counted vote per issuer (D0055)
+# a page verdict needs both to agree.
+verdict_min_votes = 2
+
+# Evidence (D0055), through this node's own engine and crawler.
+evidence_engine_url = "http://engine-1:29173"
+evidence_crawler_url = "http://crawler-1:29172"
+
+# Tags per address, as on the strong node (the Pi's engine forwards from one address).
+tag_rate_per_ip = "20,200"

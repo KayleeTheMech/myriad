@@ -1,0 +1,8 @@
+# The index of the strong congress node (D0097): only what differs from the defaults in
+# config/index.toml, which is nothing so far. `make congress-node ROLE=strong` mounts this
+# directory read-only at /etc/myriad; a variable beats a key here.
+#
+# No site-specific values: compose sets the data directory and the engine's address.
+
+# Visitors' own searches keep 20 % of the 32 slots against a burst of the peer's asks.
+local_search_reserve_percent = 20

@@ -1,0 +1,56 @@
+[Unit]
+Description=MyriadNode engine (search, federation; user API :29173, federation :29174)
+Documentation=file:///etc/myriad/engine.toml
+PartOf=myriad.target
+After=network-online.target time-sync.target myriad-index.service myriad-crawler.service
+Wants=network-online.target time-sync.target
+
+[Service]
+Type=exec
+User=myriad
+Group=myriad
+ExecStart=@LIBEXECDIR@/engine
+Restart=on-failure
+RestartSec=3
+# Two listeners of 512 connections each, plus outgoing federation sockets.
+LimitNOFILE=65536
+
+# Data and the node key in /var/lib/myriad/engine. The user API is for this node's own services,
+# so loopback; the federation port (29174, from the file) is the one other nodes reach. The web runs
+# on this host, so its address is trusted to name each visitor in X-Forwarded-For.
+# Variables beat /etc/myriad/engine.toml: change these with `systemctl edit myriad-engine`.
+StateDirectory=myriad/engine
+StateDirectoryMode=0700
+Environment=MYRIAD_DATA_DIR=/var/lib/myriad/engine
+Environment=MYRIAD_BIND=127.0.0.1:29173
+Environment=MYRIAD_TRUSTED_PROXIES=127.0.0.1
+
+# Sandbox
+UMask=0077
+NoNewPrivileges=true
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+ProtectProc=invisible
+ProcSubset=pid
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+
+[Install]
+WantedBy=myriad.target

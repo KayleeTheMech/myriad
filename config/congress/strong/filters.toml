@@ -1,0 +1,23 @@
+# The filters service of the strong congress node (D0097, D0100), holder 1 of the block filters: only
+# what differs from the defaults in config/filters.toml. `make congress-node ROLE=strong` starts it
+# and mounts this file at /etc/myriad/filters.toml; a variable beats a key here, so compose/congress.yml
+# sets MYRIAD_VERDICT_MIN_VOTES to the same 2 as `verdict_min_votes` below (config-check compares).
+#
+# The site's values come as variables from the Makefile, never from this file:
+#   MYRIAD_PEERS             (PEER)            the Pi's entry; its taggers are the second issuer
+#   MYRIAD_ROOT              (ROOT)            the community root, if the two nodes join one
+#   MYRIAD_TAG_PROBATION_DAYS (PROBATION_DAYS) days before a certificate's votes count (default 7)
+
+# A community of the two congress nodes is two issuers; with one counted vote per issuer (D0055)
+# a page verdict needs both to agree.
+verdict_min_votes = 2
+
+# Evidence (D0055): a page verdict needs the page held by this node's index or a
+# high-trust peer, a domain cull a sample fetched through this node's crawler.
+evidence_engine_url = "http://engine-1:29173"
+evidence_crawler_url = "http://crawler-1:29172"
+
+# Tags per address: the engine forwards every visitor's tag from its own address, so one bucket
+# serves the node's visitors. 1,200 a minute, burst 200; an unsigned flood still costs only a refusal.
+# No MYRIAD_TAG_RATE_PER_IP in compose (live.yml resets the base file's), so this file applies.
+tag_rate_per_ip = "20,200"

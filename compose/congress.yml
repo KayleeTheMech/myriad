@@ -1,0 +1,129 @@
+# Added by `make congress-node` on top of docker-compose.yml and compose/live.yml (D0097,
+# docs/operator.md "Congress nodes"): node 1 as one of the two congress nodes. The live overlay
+# already takes out the testbed, the private crawl, peers and subscriptions; this one mounts the
+# role's settings (config/congress/strong or pi) at /etc/myriad, publishes the web on every
+# address and the federation port on the LAN address, and passes the site's values from the
+# Makefile. With TLS_NAME, compose/congress-tls.yml follows and moves the web to 127.0.0.1 behind
+# Caddy. For the
+# rehearsal of both roles on one machine, the host ports and the node network's subnet move with
+# the Makefile's PORT_OFFSET, and the project name comes from `-p`.
+# `make config-check` checks the rendered configuration.
+
+name: myriad-congress
+
+# `make congress-node` checks the role and every required value; without it, the defaults here
+# only keep `docker compose down` and `config` working.
+x-congress-config: &congress-config ./config/congress/${CONGRESS_ROLE:-strong}:/etc/myriad:ro
+
+services:
+  # An unattended node comes back after a crash or a reboot: `always`, since podman's
+  # podman-restart.service restarts only those. `make down` removes the containers.
+  index-1:
+    restart: always
+    volumes:
+      - *congress-config
+    ports: !override
+      - "127.0.0.1:${CONGRESS_INDEX_PORT:-29171}:29171"
+
+  crawler-1:
+    restart: always
+    environment:
+      # The live overlay's limits, revisit interval and domains stay; `make congress-node` passes
+      # them empty unless set at setup, so the role's file or the crawler's defaults apply (a key
+      # in a later overlay cannot `!reset` one an earlier overlay set; checked with `docker
+      # compose config`). The same holds for the values below.
+      MYRIAD_ALLOW_CIDRS: ${MYRIAD_ALLOW_CIDRS:-}
+      MYRIAD_ALLOW_HOSTS: ${MYRIAD_ALLOW_HOSTS:-}
+      MYRIAD_DENY_CIDRS: ${MYRIAD_DENY_CIDRS:-}
+      MYRIAD_BANDWIDTH_KBPS: ${MYRIAD_BANDWIDTH_KBPS:-}
+    volumes:
+      - *congress-config
+    ports: !override
+      - "127.0.0.1:${CONGRESS_CRAWLER_PORT:-29172}:29172"
+
+  engine-1:
+    restart: always
+    environment:
+      # The other congress node, high trust; empty until its entry is known.
+      MYRIAD_PEERS: ${MYRIAD_PEERS:-}
+      # No thin nodes here: the live demo's 2500 ms peer timeout and low-trust asking are for
+      # them only; a congress node asks its one high-trust peer with the service defaults.
+      MYRIAD_PEER_TIMEOUT_MS: ${MYRIAD_PEER_TIMEOUT_MS:-800}
+      MYRIAD_QUERY_LOW_TRUST: "0"
+      MYRIAD_ROOT: ${MYRIAD_ROOT:-}
+      MYRIAD_TRUSTED_PROXIES: 10.99.${CONGRESS_NET:-31}.10
+      # Where peers reach the strong node's filters service (empty on the Pi); the Pi's
+      # subscription uses this address, so tags from the Pi's users go to the same origin.
+      MYRIAD_PUBLIC_FILTERS_URL: ${CONGRESS_PUBLIC_FILTERS_URL:-}
+      # Silence of a block filter's holder before the next holder in the root's order is followed.
+      # The Makefile passes it (`make congress-node HOLDER_SILENCE_SECS=15` for a rehearsal);
+      # this default is the Makefile's CONGRESS_HOLDER_SILENCE, which config-check compares.
+      MYRIAD_HOLDER_SILENCE_SECS: ${HOLDER_SILENCE_SECS:-7200}
+    volumes:
+      - *congress-config
+    ports: !override
+      - "127.0.0.1:${CONGRESS_ENGINE_PORT:-29173}:29173"
+      - "${LAN_IP:-127.0.0.1}:${CONGRESS_FEDERATION_PORT:-29174}:29174"
+
+  # The node's filters service: holder 1 of the block filter on the strong node (D0100), holder 2 on
+  # the Pi (D0061), each with a filters key of its own. The role's filters.toml sets the verdict
+  # minimum (two votes) and the evidence checks through this node's own engine and crawler; a file
+  # mount, since the live overlay mounts the filter titles at /etc/myriad/filters-meta.json beside it.
+  filters-1:
+    restart: always
+    environment:
+      # The other node's engine, high trust: its taggers are the second issuer. Empty until its entry is known.
+      MYRIAD_PEERS: ${MYRIAD_PEERS:-}
+      # The root's revocation list (the strong node's engine) carries the holder order; it reaches this service
+      # through this node's own engine.
+      MYRIAD_ROOT: ${MYRIAD_ROOT:-}
+      MYRIAD_REVOCATIONS_URL: ${CONGRESS_REVOCATIONS_URL:-}
+      # As on engine-1: a later holder releases only after the earlier ones were silent this long.
+      MYRIAD_HOLDER_SILENCE_SECS: ${HOLDER_SILENCE_SECS:-7200}
+      # The base file sets 3, which beats the role file; a `!reset` here does not remove it once
+      # live.yml is in the chain (checked with `docker compose config`), so the same 2 as the
+      # role file's is set, and `make config-check` compares both. A setup may lift the
+      # probation (PROBATION_DAYS), a trust choice (docs/policy-questions.md).
+      MYRIAD_VERDICT_MIN_VOTES: "2"
+      MYRIAD_TAG_PROBATION_DAYS: ${MYRIAD_TAG_PROBATION_DAYS:-7}
+    volumes:
+      - ./config/congress/${CONGRESS_ROLE:-strong}/filters.toml:/etc/myriad/filters.toml:ro
+    # The public API on the LAN address as the federation port: signed releases and tags, not
+    # proxied by Caddy (the other holder and the engines reach it there). The maintainer API stays
+    # on 127.0.0.1.
+    ports: !override
+      - "${LAN_IP:-127.0.0.1}:${CONGRESS_FILTERS_PORT:-29175}:29175"
+      - "127.0.0.1:${CONGRESS_FILTERS_MAINTAINER_PORT:-29176}:29176"
+
+  # Visitors' phones and the monitor open the web by the LAN address; the kiosk browser and the
+  # dashboard use 127.0.0.1.
+  web-1:
+    restart: always
+    environment:
+      MYRIAD_WEB_HOSTS: ${MYRIAD_WEB_HOSTS:-}
+      # The address the display's QR code and "Try it" panel show; the Makefile's CONGRESS_PUBLIC_URL.
+      MYRIAD_PUBLIC_URL: ${MYRIAD_PUBLIC_URL:-}
+      # The same value as filters-1's, so the message after tagging states the probation in force.
+      MYRIAD_TAG_PROBATION_DAYS: ${MYRIAD_TAG_PROBATION_DAYS:-7}
+      # The strong node's dashboard edits its filters service's labels; empty on the Pi, whose
+      # panel stays read-only. Empty, not `!reset`: a reset does not remove a key the live
+      # overlay's web-1 also touches.
+      MYRIAD_FILTERS_MAINTAINER_URL: ${CONGRESS_FILTERS_MAINTAINER_URL:-}
+    volumes:
+      - *congress-config
+    # One bind on every address: rootless podman cannot publish one host port on two addresses
+    # ("rootlessport conflict"), and the kiosk needs 127.0.0.1 as the phones need the LAN address.
+    ports: !override
+      - "0.0.0.0:${CONGRESS_WEB_PORT:-8080}:8080"
+    networks:
+      node-1:
+        ipv4_address: 10.99.${CONGRESS_NET:-31}.10
+
+networks:
+  # A subnet of its own per congress project, so two run side by side and neither meets the
+  # compose nodes' or the live demo's 10.99.21.0/24; the engine trusts the web's address in it.
+  node-1:
+    ipam:
+      config: !override
+        - subnet: 10.99.${CONGRESS_NET:-31}.0/24
+          ip_range: 10.99.${CONGRESS_NET:-31}.128/25

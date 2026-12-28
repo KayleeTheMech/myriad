@@ -1,0 +1,156 @@
+# Added by `make live-demo` (docs/operator.md, "First real-web crawl"): node 1's index, crawler,
+# engine, web UI and filters-1 crawling the real web, plus the curated and open gateway-node
+# examples on 29180 and 29181 that engine-1 peers with (the Makefile passes their keys). A project
+# of its own, so its volumes
+# (myriad-live_*) never mix with a testbed index. Everything that points at the testbed is
+# removed here; `make config-check` checks the rendered configuration. Seeds, contact, limits and
+# subscriptions come from the Makefile. `make congress-node` adds this file too and passes the
+# live-only values empty.
+
+name: myriad-live
+
+services:
+  # Every service comes back after a crash or a reboot: `always` as in congress.yml, since
+  # podman-restart.service restarts only those. `make down` removes the containers.
+  index-1:
+    restart: always
+
+  crawler-1:
+    restart: always
+    environment:
+      # The testbed range holds the bridge gateway, the host machine; on the real web a name
+      # resolving there would pass the address guard.
+      MYRIAD_LOCAL_CIDRS: !reset null
+      MYRIAD_PRIVATE_SEEDS: !reset null
+      # Back to the crawler's default per-host wait; the testbed's is none.
+      MYRIAD_HOST_INTERVAL_MS: !reset null
+      MYRIAD_SEEDS: ${MYRIAD_LIVE_SEEDS:-}
+      MYRIAD_CRAWLER_CONTACT: ${MYRIAD_CRAWLER_CONTACT:-}
+      MYRIAD_MAX_DEPTH: ${MYRIAD_MAX_DEPTH:-}
+      MYRIAD_MAX_SITE_HOPS: ${MYRIAD_MAX_SITE_HOPS:-}
+      MYRIAD_MAX_HOSTS: ${MYRIAD_MAX_HOSTS:-}
+      MYRIAD_MAX_PAGES_PER_HOST: ${MYRIAD_MAX_PAGES_PER_HOST:-}
+      MYRIAD_MAX_PAGES_PER_DOMAIN: ${MYRIAD_MAX_PAGES_PER_DOMAIN:-}
+      MYRIAD_ALLOW_DOMAINS: ${MYRIAD_ALLOW_DOMAINS:-}
+      MYRIAD_REVISIT_INTERVAL_S: ${MYRIAD_REVISIT_INTERVAL_S:-}
+      RUST_LOG: ${RUST_LOG:-}
+    networks: !override [node-1]
+
+  # The footer's links; empty hides them.
+  web-1:
+    restart: always
+    environment:
+      MYRIAD_PROJECT_URL: ${MYRIAD_PROJECT_URL:-}
+      MYRIAD_OPERATOR_CONTACT: ${MYRIAD_OPERATOR_CONTACT:-}
+
+  # One peer, the curated gateway (the Makefile passes its key with
+  # MYRIAD_LIVE_PEERS). Subscribed to filters-1 when the Makefile passes the subscriptions.
+  engine-1:
+    restart: always
+    environment:
+      MYRIAD_PEERS: ${MYRIAD_LIVE_PEERS:-}
+      # A gateway's first plugin run pays DNS, TLS and a Python start; the defaults would discard
+      # its answers whenever it is cold.
+      MYRIAD_PEER_TIMEOUT_MS: ${MYRIAD_PEER_TIMEOUT_MS:-2500}
+      # The engine's fan-out deadline is the smaller of this and MYRIAD_PEER_TIMEOUT_MS; the
+      # Open Library and PeerTube upstreams answer in about a second.
+      MYRIAD_FEDERATION_TIMEOUT_MS: 3000
+      # The gateways hold no filters, so gateway-open-1 is a low-trust peer; ask it on every search.
+      MYRIAD_QUERY_LOW_TRUST: "1"
+      # The re-fetch checks sample a peer's answers against this node's own crawler, which holds
+      # none of the gateways' external pages (arxiv.org, media.ccc.de, peertube instances), so
+      # every check would fail and suspend the peers after three samples.
+      MYRIAD_REFETCH_PER_MIN: "0"
+      # The gateway-open peer merges HN, Open Library and PeerTube; show more than the default
+      # 5 low-trust pages so its sources are visible in the merged results.
+      MYRIAD_LOW_TRUST_SHOWN: "10"
+      MYRIAD_SUBSCRIPTIONS: ${MYRIAD_LIVE_SUBSCRIPTIONS:-}
+      MYRIAD_HOSTED_FILTERS_URL: ${MYRIAD_LIVE_HOSTED_FILTERS_URL:-}
+      MYRIAD_ROOT: !reset null
+    networks: !override [node-1]
+
+  # The node's own filters, on the node network only. One node is one issuer, so with P19's
+  # defaults visitors' votes form no verdict here; the Shinigami Eyes reference sets do.
+  filters-1:
+    restart: always
+    environment:
+      MYRIAD_PEERS: !reset null
+      MYRIAD_ROOT: !reset null
+      MYRIAD_REVOCATIONS_URL: !reset null
+      MYRIAD_VOTES_PER_ISSUER: !reset null
+      MYRIAD_TAG_RATE_PER_IP: !reset null
+    volumes:
+      # The trans filters' titles name Shinigami Eyes, whose filters feed them here.
+      - ./config/filters-meta.live.json:/etc/myriad/filters-meta.json:ro
+    networks: !override [node-1]
+
+  # Shinigami Eyes labels for the node's Wikipedia articles (testbed::shinigami_labels). Only
+  # with the profile, which the Makefile adds when `make testbed-data` has fetched the filters;
+  # the filter files carry no licence, so they are mounted, never built in.
+  shinigami-1:
+    image: myriad/shinigami-labels:dev
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      args:
+        SERVICE: shinigami-labels
+        PACKAGE: testbed
+    profiles: [shinigami]
+    restart: always
+    environment:
+      MYRIAD_INDEX_URL: http://index-1:29171
+      MYRIAD_FILTERS_MAINTAINER_URL: http://filters-1:29176
+      MYRIAD_MAINTAINER_TOKEN_FILE: /filters-data/maintainer.token
+      MYRIAD_SHINIGAMI_DIR: /shinigami
+      MYRIAD_SHINIGAMI_INTERVAL_SECS: ${MYRIAD_SHINIGAMI_INTERVAL_SECS:-600}
+    volumes:
+      - filters-data:/filters-data:ro
+      - ${MYRIAD_TESTBED_DATA:-./testbed-data}/shinigami:/shinigami:ro
+    networks: [node-1]
+    depends_on: [index-1, filters-1]
+
+  # The curated gateway node (examples/gateway-node): runs a HIGH-trust subset of plugins.
+  gateway-curated-1:
+    image: myriad/gateway-node:dev
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      args:
+        SERVICE: gateway-node
+        PACKAGE: gateway-node
+    restart: always
+    environment:
+      MYRIAD_DATA_DIR: /data
+      MYRIAD_FEDERATION_BIND: 0.0.0.0:29180
+      MYRIAD_PLUGIN_DIR: /usr/local/lib/myriad/plugins
+    volumes:
+      - gateway-curated-data-1:/data
+      - ./config/gateway-curated.toml:/etc/myriad/gateway-node.toml:ro
+    ports:
+      - "127.0.0.1:29180:29180"
+    networks: [node-1]
+
+  # The open gateway node (examples/gateway-node): runs a LOW-trust subset of plugins.
+  gateway-open-1:
+    image: myriad/gateway-node:dev
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      args:
+        SERVICE: gateway-node
+        PACKAGE: gateway-node
+    restart: always
+    environment:
+      MYRIAD_DATA_DIR: /data
+      MYRIAD_FEDERATION_BIND: 0.0.0.0:29181
+      MYRIAD_PLUGIN_DIR: /usr/local/lib/myriad/plugins
+    volumes:
+      - gateway-open-data-1:/data
+      - ./config/gateway-open.toml:/etc/myriad/gateway-node.toml:ro
+    ports:
+      - "127.0.0.1:29181:29181"
+    networks: [node-1]
+
+volumes:
+  gateway-curated-data-1:
+  gateway-open-data-1:

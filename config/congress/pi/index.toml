@@ -1,0 +1,16 @@
+# The index of the Pi congress node (D0097): only what differs from the defaults in
+# config/index.toml, which is nothing so far. `make congress-node ROLE=pi` mounts this
+# directory read-only at /etc/myriad; a variable beats a key here.
+#
+# No site-specific values: compose sets the data directory and the engine's address. The
+# defaults commit every 100 pages or 2 s, which the Pi's paced crawl never comes near.
+
+# At about 0.8 pages/s a 2 s timer commits a segment per tick (about 43,000 a day), many small
+# fsyncs and merges for an SD card. 15 s makes about 5,800 commits a day; a page is searchable and
+# counted in the display's index total up to 15 s later ("Just indexed" comes from the crawler).
+index_commit_interval_ms = 15000
+
+# Four cores: 16 searches at once rather than 32, 20 % of them kept for visitors' own searches
+# against a burst of the peer's asks. Unmeasured.
+index_max_searches = 16
+local_search_reserve_percent = 20

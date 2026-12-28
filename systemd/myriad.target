@@ -1,0 +1,8 @@
+# One MyriadNode: its services start, stop and restart together (docs/operator.md, "Linux install").
+# The services are WantedBy this target, so `systemctl enable myriad-filters` adds the optional one.
+[Unit]
+Description=MyriadNode (Collective of Myriads)
+Wants=myriad-index.service myriad-crawler.service myriad-engine.service myriad-web.service
+
+[Install]
+WantedBy=multi-user.target

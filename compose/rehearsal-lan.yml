@@ -1,0 +1,9 @@
+# Added to the rehearsal testbed (project myriad-rehearsal) by `make congress-node REHEARSAL=1 HOSTNET=1`:
+# the mock sites on every host address, so a crawler on the host network reaches them at the LAN
+# address (compose/congress-hostnet-rehearsal.yml). One bind, since rootless podman cannot publish a
+# port on two addresses; the Makefile's readiness check uses 127.0.0.1. Rehearsal machines only.
+
+services:
+  mock-sites:
+    ports: !override
+      - "29900:29900"

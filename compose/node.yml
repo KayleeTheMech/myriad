@@ -1,0 +1,27 @@
+# Added by `make up-node` (D0094): node 1's federation port on the LAN address, so a
+# node on another machine can query it. With WEB_ON_LAN=1 the web UI is published there too, for
+# visitors' browsers and the display page (D0097); every other port stays on 127.0.0.1.
+
+services:
+  # A service that exits after a failed background task comes back; `always` as in congress.yml,
+  # since podman-restart.service restarts only those. `make down` removes the containers.
+  index-1:
+    restart: always
+
+  crawler-1:
+    restart: always
+
+  engine-1:
+    restart: always
+    # No filters-1 on a single node.
+    environment:
+      MYRIAD_HOSTED_FILTERS_URL: !reset null
+    ports:
+      - "${LAN_IP:-127.0.0.1}:29174:29174"
+
+  web-1:
+    restart: always
+    environment:
+      MYRIAD_WEB_HOSTS: ${MYRIAD_WEB_HOSTS:-}
+    ports: !override
+      - "${WEB_BIND_IP:-127.0.0.1}:8080:8080"

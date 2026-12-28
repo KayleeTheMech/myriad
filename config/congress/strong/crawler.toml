@@ -1,0 +1,17 @@
+# The crawler of the strong congress node (D0097): only what differs from the defaults in
+# config/crawler.toml. `make congress-node ROLE=strong` mounts this directory read-only at
+# /etc/myriad; a variable beats a key here.
+#
+# The site's and the year's values come as variables from the Makefile, never from this file:
+#   MYRIAD_SEEDS            (SEEDS)        the congress wiki, the Fahrplan, the outside sites
+#   MYRIAD_CRAWLER_CONTACT  (CONTACT)      the contact in the user agent
+#   MYRIAD_ALLOW_CIDRS      (ALLOW_CIDRS)  the year's ranges from the NOC's network page
+#   MYRIAD_ALLOW_HOSTS      (ALLOW_HOSTS)  the outside sites' names
+
+# 1 MiB/s of response bodies for the whole crawler; each host still gets one
+# request a second (the default host_interval_ms). `make congress-node BANDWIDTH=…` changes it.
+bandwidth_kbps = 1024
+# Every page three times a day (D0028); a minimum age, so a large network lengthens it.
+revisit_interval_s = 28800
+# Self-signed certificates are common on the congress network (D0031).
+accept_unverified_tls = true

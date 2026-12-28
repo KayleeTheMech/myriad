@@ -1,0 +1,54 @@
+[Unit]
+Description=MyriadNode web (search page, dashboard, :8080)
+Documentation=file:///etc/myriad/web.toml
+PartOf=myriad.target
+After=network.target time-sync.target myriad-engine.service
+Wants=myriad-engine.service time-sync.target
+
+[Service]
+Type=exec
+User=myriad
+Group=myriad
+ExecStart=@LIBEXECDIR@/web
+Restart=on-failure
+RestartSec=3
+# A listener holds up to 512 connections, plus outgoing sockets to the node's own services.
+LimitNOFILE=65536
+
+# Sessions in /var/lib/myriad/web. Loopback only: visitors on other machines need a TLS proxy in
+# front, or a drop-in that sets MYRIAD_BIND and MYRIAD_WEB_HOSTS (docs/operator.md, "Linux install").
+# Variables beat /etc/myriad/web.toml: change these with `systemctl edit myriad-web`.
+StateDirectory=myriad/web
+StateDirectoryMode=0700
+Environment=MYRIAD_DATA_DIR=/var/lib/myriad/web
+Environment=MYRIAD_BIND=127.0.0.1:8080
+
+# Sandbox
+UMask=0077
+NoNewPrivileges=true
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+ProtectProc=invisible
+ProcSubset=pid
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+
+[Install]
+WantedBy=myriad.target

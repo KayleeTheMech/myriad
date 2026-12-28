@@ -1,0 +1,17 @@
+# The engine of the Pi congress node (D0097): only what differs from the defaults in
+# config/engine.toml, which is nothing so far. `make congress-node ROLE=pi` mounts this
+# directory read-only at /etc/myriad; a variable beats a key here.
+#
+# The site's values come as variables from the Makefile, never from this file:
+#   MYRIAD_PEERS  (PEER)  the strong node's entry, "http://<its LAN address>:29174 high <its
+#                        public key>", as `make congress-node` prints it there
+#   MYRIAD_ROOT   (ROOT)  the community root, if the two nodes join one
+#
+# Kept at their defaults on purpose: local_only = false, so a search on the Pi reaches the
+# strong node's index (D0097); query_low_trust = false, as the strong node is the only
+# peer and high trust.
+
+# The strong node asks for every visitor's search through one key and address, so its budget is
+# the visitors'. Unknown keys keep the default.
+rate_per_key = "5,30"
+rate_per_ip = "8,40"

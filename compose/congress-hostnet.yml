@@ -1,0 +1,66 @@
+# Added by `make congress-node HOSTNET=1` after compose/congress.yml (and congress-tls.yml): every
+# service on the host's network (docs/operator.md "Visitors' real addresses"). A published port goes
+# through a forwarder in rootless podman that rewrites every client address to its own, so the nodes
+# would count all visitors and peers as one address; on the host network a service sees the peer's
+# real address, and the host's nftables input chain (config/congress/*-host/nftables.conf) applies to
+# the real ports. No compose network is left, so the services reach each other on 127.0.0.1 and every
+# listener is bound explicitly: index, crawler, engine user API and the filters maintainer API on
+# 127.0.0.1; the federation port and the filters public API on the LAN address; the web on every
+# address, or on 127.0.0.1 behind Caddy with TLS_NAME. The ports are the Makefile's (PORT_OFFSET).
+# `make config-check HOSTNET=1` checks the rendered configuration.
+
+services:
+  index-1:
+    network_mode: host
+    networks: !reset null
+    ports: !reset null
+    environment:
+      MYRIAD_BIND: 127.0.0.1:${CONGRESS_INDEX_PORT:-29171}
+      MYRIAD_ENGINE_URL: http://127.0.0.1:${CONGRESS_ENGINE_PORT:-29173}
+
+  crawler-1:
+    network_mode: host
+    networks: !reset null
+    ports: !reset null
+    environment:
+      MYRIAD_BIND: 127.0.0.1:${CONGRESS_CRAWLER_PORT:-29172}
+      MYRIAD_INDEX_URL: http://127.0.0.1:${CONGRESS_INDEX_PORT:-29171}
+      MYRIAD_ENGINE_URL: http://127.0.0.1:${CONGRESS_ENGINE_PORT:-29173}
+
+  engine-1:
+    network_mode: host
+    networks: !reset null
+    ports: !reset null
+    environment:
+      MYRIAD_BIND: 127.0.0.1:${CONGRESS_ENGINE_PORT:-29173}
+      MYRIAD_FEDERATION_BIND: ${LAN_IP:-127.0.0.1}:${CONGRESS_FEDERATION_PORT:-29174}
+      MYRIAD_INDEX_URL: http://127.0.0.1:${CONGRESS_INDEX_PORT:-29171}
+      MYRIAD_CRAWLER_URL: http://127.0.0.1:${CONGRESS_CRAWLER_PORT:-29172}
+      # The web's address is the loopback now; the user API listens on 127.0.0.1 only.
+      MYRIAD_TRUSTED_PROXIES: 127.0.0.1
+
+  # The public API is on the LAN address: the engine and the other node reach it there too, since
+  # a loopback-only bind would hide it from the network.
+  filters-1:
+    network_mode: host
+    networks: !reset null
+    ports: !reset null
+    environment:
+      MYRIAD_BIND: ${LAN_IP:-127.0.0.1}:${CONGRESS_FILTERS_PORT:-29175}
+      MYRIAD_MAINTAINER_BIND: 127.0.0.1:${CONGRESS_FILTERS_MAINTAINER_PORT:-29176}
+      MYRIAD_EVIDENCE_ENGINE_URL: http://127.0.0.1:${CONGRESS_ENGINE_PORT:-29173}
+      MYRIAD_EVIDENCE_CRAWLER_URL: http://127.0.0.1:${CONGRESS_CRAWLER_PORT:-29172}
+      MYRIAD_INDEX_URL: http://127.0.0.1:${CONGRESS_INDEX_PORT:-29171}
+
+  web-1:
+    network_mode: host
+    networks: !reset null
+    ports: !reset null
+    environment:
+      # The Makefile passes 127.0.0.1 with TLS_NAME (Caddy is the way in) and 0.0.0.0 otherwise.
+      MYRIAD_BIND: ${CONGRESS_WEB_BIND:-0.0.0.0}:${CONGRESS_WEB_PORT:-8080}
+      MYRIAD_ENGINE_URL: http://127.0.0.1:${CONGRESS_ENGINE_PORT:-29173}
+      MYRIAD_CRAWLER_URL: http://127.0.0.1:${CONGRESS_CRAWLER_PORT:-29172}
+      # Caddy's connections come from the loopback; without TLS_NAME the Makefile passes it empty,
+      # which trusts no `X-Forwarded-For`.
+      MYRIAD_TRUSTED_PROXIES: ${CONGRESS_WEB_TRUSTED:-}

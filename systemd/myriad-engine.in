@@ -1,0 +1,5 @@
+#!/bin/sh
+# The engine's subcommands (keygen, invite, join, revoke, delegate, config) as the service user, on
+# the service's data directory, so they see the node key and files the service does.
+[ "$(id -u)" = 0 ] || { echo "myriad-engine: run as root: sudo myriad-engine $*" >&2; exit 1; }
+exec runuser -u myriad -- env MYRIAD_DATA_DIR=/var/lib/myriad/engine @LIBEXECDIR@/engine "$@"

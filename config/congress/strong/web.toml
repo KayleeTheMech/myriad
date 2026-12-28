@@ -1,0 +1,17 @@
+# The web of the strong congress node (D0097): only what differs from the defaults in
+# config/web.toml. `make congress-node ROLE=strong` mounts this directory read-only at
+# /etc/myriad; a variable beats a key here.
+#
+# The site's values come as variables from the Makefile, never from this file:
+#   MYRIAD_WEB_HOSTS  (LAN_IP, WEB_HOSTS)  the LAN address and any names visitors open the web by
+#
+# The maintainer dashboard's token file is set by compose (/data/maintainer.token).
+
+# Visitors may see the peers.
+peers_shown_to = "everyone"
+
+# The message after tagging; keep equal to filters' probation (PROBATION_DAYS, default 7).
+tag_probation_days = 7
+
+# The per-address limits keep their defaults: every phone reaches the node from its own address
+# (docs/operator.md, "Visitors' real addresses").

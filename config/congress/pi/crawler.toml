@@ -1,0 +1,23 @@
+# The crawler of the Pi congress node (D0097), the one the monitor shows: only what differs from
+# the defaults in config/crawler.toml. `make congress-node ROLE=pi` mounts this directory
+# read-only at /etc/myriad; a variable beats a key here.
+#
+# The site's and the year's values come as variables from the Makefile, never from this file:
+#   MYRIAD_SEEDS            (SEEDS)        the congress wiki, the Fahrplan, the outside sites
+#   MYRIAD_CRAWLER_CONTACT  (CONTACT)      the contact in the user agent
+#   MYRIAD_ALLOW_CIDRS      (ALLOW_CIDRS)  the year's ranges from the NOC's network page
+#   MYRIAD_ALLOW_HOSTS      (ALLOW_HOSTS)  the outside sites' names
+
+# Paced for the display, not for throughput (D0097): about 0.8 pages of 50 KB a
+# second, so "Just indexed" changes every few seconds, at a third of a Mbit/s.
+bandwidth_kbps = 40
+# Two fetches at a time keep a Pi's memory and SD card calm; the per-host wait stays 1 s.
+public_workers = 2
+# A 2 MiB page at one of three workers' share of 40 KiB/s takes about 154 s.
+fetch_timeout_secs = 160
+# Every page once a day (D0028, the recommendation; open).
+revisit_interval_s = 86400
+# No PDFs: parsing one takes several times its size in memory, which a Pi cannot spare (D0034).
+crawl_pdf = false
+# Self-signed certificates are common on the congress network (D0031).
+accept_unverified_tls = true

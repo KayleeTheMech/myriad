@@ -1,0 +1,55 @@
+[Unit]
+Description=MyriadNode index (public and private index, :29171)
+Documentation=file:///etc/myriad/index.toml
+PartOf=myriad.target
+After=network.target time-sync.target
+Wants=time-sync.target
+
+[Service]
+Type=exec
+User=myriad
+Group=myriad
+ExecStart=@LIBEXECDIR@/index
+Restart=on-failure
+RestartSec=3
+# A listener holds up to 512 connections, plus the index's segment files.
+LimitNOFILE=65536
+
+# Data in /var/lib/myriad/index; the index API is for this node's own services only, so loopback.
+# Variables beat /etc/myriad/index.toml: change these with `systemctl edit myriad-index`.
+StateDirectory=myriad/index
+StateDirectoryMode=0700
+Environment=MYRIAD_DATA_DIR=/var/lib/myriad/index
+Environment=MYRIAD_BIND=127.0.0.1:29171
+# Favor, disfavor and slop shares come through the node's engine.
+Environment=MYRIAD_ENGINE_URL=http://127.0.0.1:29173
+
+# Sandbox
+UMask=0077
+NoNewPrivileges=true
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+ProtectProc=invisible
+ProcSubset=pid
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+
+[Install]
+WantedBy=myriad.target

@@ -1,0 +1,28 @@
+# TLS reverse proxy for a congress node (compose/congress-tls.yml, docs/operator.md "Congress
+# nodes"). TLS_NAME is the node's public DNS name; Caddy gets a Let's Encrypt certificate for it
+# (ports 80 and 443 reachable from the internet) and proxies to the web on the host's loopback.
+# No login: the web's pages are public; its dashboard has its own token login. Federation (29174)
+# is not proxied: its requests are signed and it stays on the device's address.
+
+{
+	# Caddy shares the host's network, so its admin API on localhost:2019 would be open to every
+	# local process. Off: a changed Caddyfile takes effect on a container restart.
+	admin off
+	# No request logs: URLs carry search queries (D0006).
+	log default {
+		exclude http.log.access http.log.error http.handlers
+	}
+	# A client must send its request head and body within 10 s, as the services themselves require.
+	servers {
+		timeouts {
+			read_header 10s
+			read_body 10s
+		}
+	}
+}
+
+{$TLS_NAME} {
+	# Caddy sets `X-Forwarded-For` to the address it saw and drops one a visitor sent, since no
+	# proxy is trusted here. The Host header reaches the web unchanged (MYRIAD_WEB_HOSTS names it).
+	reverse_proxy 127.0.0.1:{$CONGRESS_WEB_PORT}
+}

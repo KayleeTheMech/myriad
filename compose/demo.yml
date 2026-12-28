@@ -1,0 +1,24 @@
+# Added by `make demo-crawl` (docs/demo.md, step 4): the demo's live Wikipedia crawl (D0017).
+# Each crawler restarts seeded with its node's Wikipedia host only, so the test web
+# that `make demo` crawled is not fetched again, and node 1 runs no private crawl this time, so no
+# private URL reaches the debug log. Pace, page limit and log level come from the Makefile.
+
+x-demo-crawl: &demo-crawl
+  MYRIAD_HOST_INTERVAL_MS: ${MYRIAD_DEMO_INTERVAL_MS:-1000}
+  MYRIAD_MAX_PAGES_PER_HOST: ${MYRIAD_DEMO_PAGES:-500}
+  RUST_LOG: ${RUST_LOG:-info,crawler=debug}
+
+services:
+  crawler-1:
+    environment:
+      <<: *demo-crawl
+      MYRIAD_SEEDS: http://en.wikipedia.test:29900/
+      MYRIAD_PRIVATE_SEEDS: !reset null
+  crawler-2:
+    environment:
+      <<: *demo-crawl
+      MYRIAD_SEEDS: http://de.wikipedia.test:29900/
+  crawler-3:
+    environment:
+      <<: *demo-crawl
+      MYRIAD_SEEDS: http://fr.wikipedia.test:29900/

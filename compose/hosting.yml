@@ -1,0 +1,94 @@
+# Added by `make up-hosted` (docs/hosting.md) instead of compose/node.yml: node 1 and filters-1
+# behind Caddy, which terminates TLS for MYRIAD_PUBLIC_NAME and asks for a login on the web UI.
+# Caddy publishes 443 (web UI), 29174 (federation) and 29175 (filters-1's public API), plus 80 for
+# ACME challenges and the redirect to HTTPS. Every service port stays on 127.0.0.1 as in
+# docker-compose.yml; 29173 and 29176 are never proxied.
+
+services:
+  # Every service comes back after a crash or a reboot: `always` as in congress.yml, since
+  # podman-restart.service restarts only those. `make down` removes the containers.
+  index-1:
+    restart: always
+
+  crawler-1:
+    restart: always
+
+  web-1:
+    restart: always
+    environment:
+      MYRIAD_WEB_SECURE_COOKIE: "true"
+      # docker-compose.yml shows peers to everyone for the demo; a node for friends only to users.
+      MYRIAD_PEERS_SHOWN_TO: users
+      # Visitors arrive through Caddy; the web forwards their address to the engine.
+      MYRIAD_TRUSTED_PROXIES: 10.99.21.5
+      # Only Caddy reaches the web: a request without a visitor's address is a deployment error.
+      # 10.99.21.1 is the network's gateway, which a rewriting forwarder shows visitors as.
+      MYRIAD_REQUIRE_PROXY: "true"
+      MYRIAD_REFUSED_CLIENTS: 10.99.21.1
+
+  # Peers arrive through Caddy, so their own addresses come in `X-Forwarded-For`. Only Caddy's
+  # and web-1's fixed addresses are trusted to set it. Its fixed address is the one filters-1
+  # takes as internal.
+  engine-1:
+    restart: always
+    environment:
+      MYRIAD_TRUSTED_PROXIES: 10.99.21.5,10.99.21.10
+      # The federation port is reached through Caddy only (the user API is not affected).
+      MYRIAD_REQUIRE_PROXY: "true"
+      MYRIAD_REFUSED_CLIENTS: 10.99.21.1
+      # Peers are told filters-1 at Caddy's 29175; the engine itself keeps fetching it at
+      # http://filters-1:29175 (P-14).
+      MYRIAD_PUBLIC_FILTERS_URL: https://${MYRIAD_PUBLIC_NAME}:${HOSTING_FILTERS_PORT:-29175}
+    networks:
+      node-1:
+        ipv4_address: 10.99.21.11
+      federation:
+
+  filters-1:
+    restart: always
+    environment:
+      MYRIAD_TRUSTED_PROXIES: 10.99.21.5
+      # The public port is reached through Caddy, except for engine-1's fetch of the filters' index
+      # at http://filters-1:29175, which carries no visitor and is internal.
+      MYRIAD_REQUIRE_PROXY: "true"
+      MYRIAD_INTERNAL_CLIENTS: 10.99.21.11
+      MYRIAD_REFUSED_CLIENTS: 10.99.21.1
+      # One counted vote per issuer (D0055), which docker-compose.yml lifts for the test harness.
+      MYRIAD_VOTES_PER_ISSUER: !reset null
+      # D0055: a page verdict needs the page held by this node's index or a
+      # high-trust peer, a domain cull a sample fetch. All three share the node-1 network.
+      MYRIAD_EVIDENCE_ENGINE_URL: http://engine-1:29173
+      MYRIAD_EVIDENCE_CRAWLER_URL: http://crawler-1:29172
+    # Caddy publishes 29175; the maintainer API stays on the host's loopback only.
+    ports: !override
+      - "127.0.0.1:29176:29176"
+
+  caddy:
+    image: docker.io/library/caddy:2.10-alpine
+    restart: always
+    environment:
+      MYRIAD_PUBLIC_NAME: ${MYRIAD_PUBLIC_NAME:?set MYRIAD_PUBLIC_NAME, see docs/hosting.md}
+    volumes:
+      - ./docker/Caddyfile:/etc/caddy/Caddyfile:ro
+      # `users` in it, written by `make web-user`: one `login bcrypt-hash` line per login. The
+      # directory is mounted, not the file, so an editor's replaced file is seen on reload.
+      - ./keys/web:/etc/caddy/web:ro
+      # Certificates, the ACME account and Caddy's own CA; kept across restarts so the ACME
+      # rate limits are not hit.
+      - caddy-data:/data
+      - caddy-config:/config
+    ports:
+      # Overridable for local checks: rootless podman on macOS cannot bind ports below 1024.
+      - "${HOSTING_IP:-0.0.0.0}:${HOSTING_HTTP_PORT:-80}:80"
+      - "${HOSTING_IP:-0.0.0.0}:${HOSTING_HTTPS_PORT:-443}:443"
+      - "${HOSTING_IP:-0.0.0.0}:${HOSTING_FEDERATION_PORT:-29174}:29174"
+      - "${HOSTING_IP:-0.0.0.0}:${HOSTING_FILTERS_PORT:-29175}:29175"
+    # Node 1's network holds web-1, engine-1 and filters-1; the Caddyfile proxies only those.
+    networks:
+      node-1:
+        ipv4_address: 10.99.21.5
+    depends_on: [web-1, engine-1, filters-1]
+
+volumes:
+  caddy-data:
+  caddy-config:

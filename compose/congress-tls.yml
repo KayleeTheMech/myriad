@@ -1,0 +1,42 @@
+# Added by `make congress-node TLS_NAME=<dns name>` after compose/congress.yml: HTTPS for a congress
+# node on a public address (docs/operator.md "Congress nodes"). Caddy gets a Let's Encrypt
+# certificate for TLS_NAME and is the only public way to the web; the web is published on
+# 127.0.0.1 only. `make config-check TLS_NAME=...` checks the rendered configuration.
+#
+# Caddy runs on the host's network: ports 80 and 443 are bound by Caddy itself, so no port
+# forwarder sits between the visitor and Caddy and `X-Forwarded-For` carries the visitor's real
+# address. It reaches the web on the host's 127.0.0.1:8080.
+#
+# Trust: the web trusts `X-Forwarded-For` only from the network's gateway address. The web's one
+# published port is bound to the host's 127.0.0.1, so the only connections that arrive through
+# the gateway come from processes on the host itself, and Caddy is the only one of those that
+# serves the internet. Caddy replaces any `X-Forwarded-For` a visitor sends with the address it
+# saw. Containers on the node's network reach the web with their own addresses, not the gateway's.
+
+services:
+  web-1:
+    environment:
+      MYRIAD_WEB_SECURE_COOKIE: "true"
+      MYRIAD_PUBLIC_URL: https://${TLS_NAME:?set TLS_NAME}/
+      MYRIAD_TRUSTED_PROXIES: 10.99.${CONGRESS_NET:-31}.1
+    # Replaces the congress overlay's bind on every address.
+    ports: !override
+      - "127.0.0.1:${CONGRESS_WEB_PORT:-8080}:8080"
+
+  caddy:
+    image: docker.io/library/caddy:2.10-alpine
+    restart: always
+    network_mode: host
+    environment:
+      TLS_NAME: ${TLS_NAME:?set TLS_NAME}
+      CONGRESS_WEB_PORT: ${CONGRESS_WEB_PORT:-8080}
+    volumes:
+      - ./docker/Caddyfile.congress:/etc/caddy/Caddyfile:ro
+      # Certificates and the ACME account, kept across restarts for Let's Encrypt's rate limits.
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on: [web-1]
+
+volumes:
+  caddy-data:
+  caddy-config:
