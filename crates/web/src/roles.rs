@@ -14,6 +14,8 @@ pub(crate) struct RoleChoice {
     pub(crate) tone_class: &'static str,
     /// The radio checked: the request's choice, else the filter's default, else `none`.
     pub(crate) role: &'static str,
+    /// The node's default, for static/js/ranking.js.
+    pub(crate) default_role: &'static str,
 }
 
 /// The request's `role-<filter>` fields; values other than the three are left out.
@@ -55,19 +57,22 @@ pub(crate) fn role_choices(filters: &[FilterInfo], roles: &[Role]) -> Vec<RoleCh
     filters
         .iter()
         .filter(|filter| filter.choosable())
-        .map(|filter| RoleChoice {
-            role: roles
-                .iter()
-                .find(|(name, _)| *name == filter.name)
-                .map(|(_, role)| *role)
-                .unwrap_or(match filter.default_role {
-                    Some(common::Role::Favor) => "favor",
-                    Some(common::Role::Disfavor) => "disfavor",
-                    None => "none",
-                }),
-            name: filter.name.clone(),
-            title: filter.title(),
-            tone_class: badge_class(filter.tone()),
+        .map(|filter| {
+            let default_role = match filter.default_role {
+                Some(common::Role::Favor) => "favor",
+                Some(common::Role::Disfavor) => "disfavor",
+                None => "none",
+            };
+            RoleChoice {
+                role: roles
+                    .iter()
+                    .find(|(name, _)| *name == filter.name)
+                    .map_or(default_role, |(_, role)| *role),
+                default_role,
+                name: filter.name.clone(),
+                title: filter.title(),
+                tone_class: badge_class(filter.tone()),
+            }
         })
         .collect()
 }

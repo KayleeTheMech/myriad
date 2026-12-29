@@ -12,7 +12,7 @@ use crate::{
     account,
     assets::{
         BULMA_CSS, CSS, DASHBOARD_JS, DISPLAY_JS, FAVICON_SVG, FILTERS_JS, HTML, JAVASCRIPT, JSON,
-        LUCIDE_SVG, STYLE_CSS, SUBMIT_JS, SVG, TAG_VECTORS_JSON, TAGGER_JS, TAGGING_JS,
+        LUCIDE_SVG, RANKING_JS, STYLE_CSS, SUBMIT_JS, SVG, TAG_VECTORS_JSON, TAGGER_JS, TAGGING_JS,
         VECTORS_HTML, VECTORS_JS, asset,
     },
     display, filters, footer, images, maintainer, peers, search,
@@ -90,6 +90,10 @@ pub(crate) fn router(state: AppState) -> Router {
         .route(
             "/static/js/tagging.js",
             get(|| asset(JAVASCRIPT, TAGGING_JS)),
+        )
+        .route(
+            "/static/js/ranking.js",
+            get(|| asset(JAVASCRIPT, RANKING_JS)),
         )
         .route("/static/js/tagger.js", get(|| asset(JAVASCRIPT, TAGGER_JS)))
         .route(
