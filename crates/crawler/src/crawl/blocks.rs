@@ -17,6 +17,8 @@ use common::{
 
 use super::Crawler;
 
+/// The label filter whose domains the crawl prefers.
+const USEFUL_FILTER: &str = "useful";
 /// Wait between tries of the first engine poll.
 const FIRST_POLL_RETRY: Duration = Duration::from_secs(1);
 /// Changes within this time after the first go to the index together.
@@ -321,13 +323,19 @@ impl Crawler {
     async fn take_releases(&self, engine_url: &str, label_cap: u64) -> Result<bool, String> {
         let held = self.slop.lock().unwrap().filters.clone();
         // The index client: no proxy and no redirects, for the node's own services.
+        let tiers = [Tier::Block, Tier::Label];
         let polled =
-            subscription::poll_local(&self.index, engine_url, &[Tier::Block], &held, label_cap)
-                .await?;
+            subscription::poll_local(&self.index, engine_url, &tiers, &held, label_cap).await?;
         let blocks: HashMap<String, Arc<Bloom>> = polled
             .filters()
+            .filter(|(name, _)| polled.filters[*name].tier == Tier::Block)
             .map(|(name, bloom)| (name.clone(), Arc::clone(bloom)))
             .collect();
+        *self.useful.write().unwrap() = polled
+            .filters
+            .get(USEFUL_FILTER)
+            .filter(|filter| filter.tier == Tier::Label)
+            .and_then(|filter| filter.bloom.clone());
         // A new release by the name this node holds it under, which differs from its manifest's
         // filter for a second host's filter of a name already subscribed.
         let new: Vec<(String, Arc<Bloom>)> = polled

@@ -44,6 +44,7 @@ impl Crawler {
         .get();
         let interval = self.revisit_interval(scope);
         let mut frontier = Frontier::new(&self.config, workers);
+        frontier.useful = self.useful.read().unwrap().clone();
         let mut fetched = Fetched::new(self.config.max_saved_fetched);
         let mut revisits = Revisits::default();
         self.restore_counts(scope, &saved);
@@ -98,6 +99,7 @@ impl Crawler {
         // Sites other nodes own (D0033); a site newly among them leaves the frontier.
         let mut elsewhere: Arc<HashSet<String>> = Arc::default();
         loop {
+            frontier.useful = self.useful.read().unwrap().clone();
             if scanned {
                 let gone: HashSet<String> = self.take_stopped().into_iter().collect();
                 frontier.drop_hosts(&gone);

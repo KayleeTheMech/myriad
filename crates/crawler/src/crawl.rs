@@ -11,6 +11,7 @@ mod frontier;
 mod host_seed;
 mod ingest;
 mod page;
+mod queue;
 mod rdns;
 mod revisit;
 mod robots;
@@ -96,6 +97,8 @@ pub struct Crawler {
     /// Block releases from the engine by filter (D0053); empty without
     /// `MYRIAD_ENGINE_URL`.
     blocks: RwLock<Arc<HashMap<String, Arc<Bloom>>>>,
+    /// The engine's `useful` label release, whose domains' links are fetched first.
+    useful: RwLock<Option<Arc<Bloom>>>,
     slop: Mutex<Slop>,
     /// Wakes `sync_index` when `slop` has something for the index.
     sync: Notify,
@@ -162,6 +165,7 @@ impl Crawler {
             hosts_full_logged: AtomicBool::new(false),
             activity: Activity::default(),
             blocks: RwLock::default(),
+            useful: RwLock::default(),
             slop: Mutex::new(Slop::new(config.max_seen_links.get())),
             sync: Notify::new(),
             found: Mutex::default(),

@@ -370,6 +370,21 @@ async fn a_cascade_release_clears_the_known_pages_a_single_filter_would_block() 
 }
 
 #[tokio::test]
+async fn the_useful_label_is_held_for_the_crawl_order_and_blocks_nothing() {
+    let served = Served::default();
+    served.lock().unwrap().push((
+        None,
+        release("useful", Tier::Label, 1, &["domain:good.test".into()]),
+    ));
+    let engine = spawn_engine(Arc::clone(&served)).await;
+    let crawler = crawler("http://index.test");
+    assert!(crawler.poll_engine(&engine, LABEL_TIER_MAX_BYTES).await);
+    let useful = crawler.useful.read().unwrap().clone().expect("held");
+    assert!(useful.contains("domain:good.test"));
+    assert!(crawler.blocks.read().unwrap().is_empty());
+}
+
+#[tokio::test]
 async fn links_into_a_culled_domain_add_no_hosts_pages_or_deletes() {
     let (index_url, live) = spawn_live_index().await;
     // One page links to as many made-up hosts of a culled domain as fit; each is refused

@@ -201,11 +201,9 @@ fn a_seed_goes_ahead_of_every_waiting_link() {
         }
         frontier.push_seed(url("http://h0.test/first"), "h0.test");
         frontier.push_seed(url("http://h0.test/second"), "h0.test");
-        if released {
-            // The released link takes the host's turn, and the seeds follow it.
-            assert_eq!(take(&mut frontier), "http://h0.test/3");
+        if !released {
+            frontier.done(&running, true);
         }
-        frontier.done(&running, true);
         assert_eq!(take(&mut frontier), "http://h0.test/second");
         frontier.done(&running, true);
         assert_eq!(take(&mut frontier), "http://h0.test/first");

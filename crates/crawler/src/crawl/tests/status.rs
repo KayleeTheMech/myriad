@@ -199,12 +199,13 @@ fn status_counts_the_waiting_links_of_fetched_hosts_and_leaves_queued_only_hosts
         BTreeMap::from([("a.test".into(), 6)])
     );
     assert_eq!(crawler.counts.lock().unwrap().queued.len(), 2);
-    // a.test is taken with its turn; its next five links meet the busy host, four are parked
-    // and one dropped; b.test is taken.
+    // a.test and b.test are taken with their turns; a.test's next five links meet the busy
+    // host, four are parked and one dropped.
     let (first, _, turn) = frontier.next(|_| true).unwrap();
     assert!(turn);
     let (next, _, _) = frontier.next(|_| true).unwrap();
     assert_eq!(next.host_str(), Some("b.test"));
+    assert!(frontier.next(|_| true).is_none());
     assert_eq!(
         queued(&mut frontier),
         BTreeMap::from([("a.test".into(), 4)])

@@ -86,8 +86,12 @@ fn a_spaced_host_parks_at_most_one_workers_share_of_the_frontier() {
         frontier.next(spaced).unwrap().0.as_str(),
         "http://fast.test/0"
     );
-    // The parked links follow one at a time, in order.
+    // The parked links follow one at a time, in order, taking turns with the other host.
     frontier.done(&first, true);
+    assert_eq!(
+        frontier.next(spaced).unwrap().0.as_str(),
+        "http://fast.test/1"
+    );
     assert_eq!(
         frontier.next(spaced).unwrap().0.as_str(),
         "http://slow.test/1"
@@ -120,11 +124,11 @@ fn links_pushed_for_a_busy_host_are_parked_at_once_up_to_its_share() {
         frontier.push(url(&format!("http://fast.test/{i}")), 1);
     }
     assert_eq!((frontier.queue.len(), frontier.dropped_full), (4, 0));
+    // The released link waits for the turn of the host queued before it.
     frontier.done(&first, true);
-    assert_eq!(
-        frontier.next(spaced).unwrap().0.as_str(),
-        "http://slow.test/0"
-    );
+    for expected in ["http://fast.test/0", "http://slow.test/0"] {
+        assert_eq!(frontier.next(spaced).unwrap().0.as_str(), expected);
+    }
 }
 
 /// The one-time warning is about a full frontier only: drops for a host's share before it do

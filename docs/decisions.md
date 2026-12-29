@@ -165,11 +165,15 @@ evening 2026-10-30 (lane logs, cited as `log-lane-…`). WO is the work order "#
 - **Decision:** the bandwidth limiter is taken one 1 KiB cell at a time, so long pages get their share beside small
   ones. The frontier is bounded by `MYRIAD_MAX_SEEN_LINKS` (1,000,000) and `MYRIAD_MAX_QUEUED_LINKS` (100,000).
   Compose crawlers run with `MALLOC_ARENA_MAX=2` (RSS was glibc arenas, not a leak; about 15 % slower with the
-  bandwidth lifted). A startup warning names a fetch limit too short for a 2 MiB page at one worker's share.
-- **Why:** pages were lost to the fetch limit under the bandwidth cap; RSS grew with threads.
-- **Binds:** `crates/crawler/src/crawl/fetch.rs`, `config/crawler.toml`, `docker-compose.yml` (`x-crawler-env`).
+  bandwidth lifted). A startup warning names a fetch limit too short for a 2 MiB page at one worker's share. Waiting
+  links are fetched nearest to a seed first (domain hops, then link hops), then domains the engine's `useful` filter
+  holds, hosts of one place taking turns; a full frontier gives up its farthest link for a nearer one.
+- **Why:** pages were lost to the fetch limit under the bandwidth cap; RSS grew with threads. In arrival order, a few
+  heavily linked sites filled the frontier and pages close to the seeds waited behind them.
+- **Binds:** `crates/crawler/src/crawl/fetch.rs`, `crawl/queue.rs`, `config/crawler.toml`, `docker-compose.yml`
+  (`x-crawler-env`).
 - **Status:** provisional (run 1 and overnight 2026-10-27; `MALLOC_ARENA_MAX` is still on the timetable's list for
-  her). Open: memory with many hosts is unmeasured.
+  her; the link order 2026-12-29). Open: memory with many hosts is unmeasured.
 - **Source:** WO 1.2, Run1-1.1, Run1-1.2, N2.1/27.
 
 ### D0028 Continuous crawl with revisits

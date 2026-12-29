@@ -722,7 +722,15 @@ seeds' domains by one domain hop (`SITE_HOPS=1`): the seeds' domains and the dom
 further; `SITE_HOPS=0` stays on the seeds' domains, `SITE_HOPS=` follows links everywhere. What bounds it is
 the frontier (100,000 links queued, 1,000,000 remembered as seen; further links are dropped and counted), the host
 limit, and politeness, which stays on: one request per host per second, robots.txt and its `Crawl-delay`, about
-256 KiB/s for the whole crawler. At that pace one host gets at most about 86,000 fetches a day. Each overridable on
+256 KiB/s for the whole crawler. At that pace one host gets at most about 86,000 fetches a day.
+
+**Order of the waiting links** (every crawl): a submitted page goes first; then links with fewer domain hops from a
+seed, then with fewer link hops. Among links of the same distance, those whose domain the engine's `useful` filter
+holds go first; then the hosts take turns, one link each, so a heavily linked host does not hold up the others. A full
+frontier drops its farthest link to take a nearer one. A change of the filter applies to links queued afterwards, and
+to all of them after a restart.
+
+Each overridable on
 the make command line (`make live-demo … MYRIAD_MAX_DEPTH=3`):
 
 | Variable | Key | Default here | Meaning |
