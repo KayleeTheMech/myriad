@@ -415,6 +415,9 @@ async fn peer_results_are_screened_by_block_filters_and_the_allowlist() {
         ("MYRIAD_INDEX_URL", &local.url),
         ("MYRIAD_PEERS", &peers),
         ("MYRIAD_SUBSCRIPTIONS", &subscriptions),
+        // The default 800 ms peer deadline can pass on a loaded machine and drop a peer's pages.
+        ("MYRIAD_PEER_TIMEOUT_MS", "10000"),
+        ("MYRIAD_FEDERATION_TIMEOUT_MS", "10000"),
     ])
     .await;
     node.poll().await;
