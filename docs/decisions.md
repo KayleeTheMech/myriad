@@ -251,13 +251,14 @@ evening 2026-10-30 (lane logs, cited as `log-lane-…`). WO is the work order "#
 ### D0034 PDF documents are crawled like pages
 
 - **Decision:** the crawler reads `application/pdf` with `pdf-extract`: text, title (metadata else first line),
-  links followed like HTML links; one parse at a time on the blocking pool; `MYRIAD_MAX_PDF_BYTES` 8 MiB,
+  links followed like HTML links; one PDF at a time from download to index; `MYRIAD_MAX_PDF_BYTES` 6 MiB,
   `MYRIAD_PDF_PARSE_SECS` 30; scanned, encrypted, damaged or bomb-like files are skipped and counted. A switch
   `MYRIAD_CRAWL_PDF`, on by default and off in the Pi's role, is decided and not built.
 - **Why:** documentation and papers are often PDFs; a hostile PDF must not stall a Pi.
 - **Binds:** `crates/crawler/src/extract/pdf.rs`, `crawl/fetch.rs`, `config/crawler.toml`, Pi role file (row 73).
 - **Status:** decided (the maintainer, 2026-10-30, rows 67 and 73). Provisional (afternoon 2026-10-30, lane B): the crate,
-  the limits, following links, the inflate pre-check covering Flate streams only.
+  the limits, following links, the inflate pre-check covering Flate streams only. Provisional (2026-12-29): one PDF at
+  a time from download to index, and 6 MiB instead of 8 MiB, to bound a Pi's memory.
 - **Source:** rows 67, 73, `log-lane-b-row67.md`.
 
 ### D0035 A seed may be a bare host name

@@ -77,8 +77,8 @@ max_nesting = 512
 # Read PDFs like pages; false skips application/pdf like any other non-HTML type and sets up no parse slot.
 crawl_pdf = true
 # PDFs are read like pages. Bytes above which a PDF response is skipped (HTML stays at 2 MiB).
-max_pdf_bytes = 8388608
-# Seconds one PDF gets to be read, waiting for the one parse at a time included; a slower one is skipped.
+max_pdf_bytes = 6291456
+# Seconds one PDF gets to be parsed; a slower one is skipped. One PDF at a time is downloaded, parsed and indexed.
 pdf_parse_secs = 30
 
 # Address ranges (D0019)

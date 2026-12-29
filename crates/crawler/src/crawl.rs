@@ -111,8 +111,9 @@ pub struct Crawler {
     stopped_hosts: Mutex<Vec<String>>,
     /// The share of `MYRIAD_SHARED_SEEDS` the engine last named (D0033).
     share: Mutex<share::Share>,
-    /// Lets one PDF parse at a time, which bounds a Pi's memory; `None` without `MYRIAD_CRAWL_PDF`.
-    pdf_parses: Option<Arc<Semaphore>>,
+    /// Lets one PDF at a time be downloaded, parsed and indexed, which bounds a Pi's memory;
+    /// `None` without `MYRIAD_CRAWL_PDF`.
+    pdf_slot: Option<Arc<Semaphore>>,
     /// What the crawls keep across restarts, and the wake-up of the task that writes it.
     state: Mutex<state::StateStore>,
     state_wake: Notify,
@@ -169,7 +170,7 @@ impl Crawler {
             volunteered_hosts,
             stopped_hosts: Mutex::default(),
             share: Mutex::default(),
-            pdf_parses: config.crawl_pdf.then(|| Arc::new(Semaphore::new(1))),
+            pdf_slot: config.crawl_pdf.then(|| Arc::new(Semaphore::new(1))),
             state: Mutex::default(),
             state_wake: Notify::new(),
             config,

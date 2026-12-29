@@ -9,9 +9,7 @@ use url::Url;
 
 use super::activity::InFlight;
 use super::counts::{Counts, RECENT_TITLE_CHARS, scope_status};
-use super::fetch::{
-    Fetched, Validators, extract_page, extract_pdf_page, is_html, is_pdf, wants_page_body,
-};
+use super::fetch::{Fetched, Validators, extract_page, extract_pdf_page, is_html, wants_page_body};
 use super::revisit::Revisit;
 use super::urls::{domain_key, may_follow};
 use super::{Crawler, MAX_PAGE_BYTES};
@@ -220,14 +218,13 @@ impl Crawler {
     }
 
     /// Extracts and ingests a final response if it is an HTML page or a PDF.
-    async fn finish_page(&self, url: Url, fetched: Fetched, scope: Scope) -> Crawled {
+    async fn finish_page(&self, url: Url, mut fetched: Fetched, scope: Scope) -> Crawled {
         if fetched.status.is_client_error() || fetched.status.is_server_error() {
             self.count_error(scope, |errors| &mut errors.status);
         }
-        // Without a parse slot, a PDF is just another non-HTML type.
-        let parses = self.pdf_parses.as_ref();
-        let pdf = parses.is_some() && is_pdf(&fetched.headers);
-        if !fetched.status.is_success() || !(pdf || is_html(&fetched.headers)) {
+        // Only a PDF that was read holds the slot; without it, a PDF is just another non-HTML type.
+        let slot = fetched.pdf_slot.take();
+        if !fetched.status.is_success() || !(slot.is_some() || is_html(&fetched.headers)) {
             return Crawled {
                 url,
                 ingested: false,
@@ -235,9 +232,10 @@ impl Crawler {
             };
         }
         let validators = Validators::of(&fetched.headers);
-        let (mut page, cut) = if let Some(parses) = parses.filter(|_| pdf) {
-            match extract_pdf_page(parses, &url, fetched, self.config.pdf_timeout).await {
-                Ok(page) => (page, false),
+        // `_slot` lives to the end, so the next PDF waits until this one is indexed.
+        let (mut page, cut, _slot) = if let Some(slot) = slot {
+            match extract_pdf_page(&url, fetched, slot, self.config.pdf_timeout).await {
+                Ok((page, slot)) => (page, false, Some(slot)),
                 Err(reason) => {
                     // A scan, a broken or hostile file: counted with the other bodies that gave no page.
                     tracing::debug!(%url, "PDF skipped: {reason}");
@@ -250,7 +248,8 @@ impl Crawler {
                 }
             }
         } else {
-            extract_page(&url, fetched, self.config.max_nesting.get()).await
+            let (page, cut) = extract_page(&url, fetched, self.config.max_nesting.get()).await;
+            (page, cut, None)
         };
         if cut {
             tracing::debug!(%url, "nested deeper than MYRIAD_MAX_NESTING: rest of the page cut off");

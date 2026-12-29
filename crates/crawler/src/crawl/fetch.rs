@@ -9,7 +9,7 @@ use reqwest::header::{
     CONTENT_LENGTH, CONTENT_TYPE, ETAG, HeaderMap, IF_MODIFIED_SINCE, IF_NONE_MATCH, LAST_MODIFIED,
     LOCATION,
 };
-use tokio::sync::Semaphore;
+use tokio::sync::{OwnedSemaphorePermit, Semaphore};
 use url::Url;
 
 use common::FetchErrors;
@@ -26,6 +26,8 @@ pub(super) struct Fetched {
     pub(super) headers: HeaderMap,
     pub(super) location: Option<Url>,
     pub(super) body: Vec<u8>,
+    /// Held for a PDF whose body was read, until the page is indexed or skipped.
+    pub(super) pdf_slot: Option<OwnedSemaphorePermit>,
 }
 
 /// Bytes of a validator kept; a longer one is not stored, so a page cannot fill the index's
@@ -225,6 +227,7 @@ impl Crawler {
         count_bytes(owed);
         let mut body = Vec::new();
         let mut too_large = false;
+        let mut pdf_slot = None;
         // A PDF without `crawl_pdf` is skipped like any other type nobody wants: only its head is read.
         let skipped_pdf = !self.config.crawl_pdf && is_pdf(&headers);
         if wants_body(&response) && !skipped_pdf {
@@ -238,6 +241,14 @@ impl Crawler {
                 .get(CONTENT_LENGTH)
                 .and_then(|v| v.to_str().ok()?.parse::<usize>().ok());
             too_large = declared.is_some_and(|len| len > max_bytes);
+            // One PDF at a time from download to index, which bounds a Pi's memory.
+            if let Some(slot) = &self.pdf_slot
+                && is_pdf(&headers)
+                && !too_large
+            {
+                let permit = task.waiting(limits.queue(Arc::clone(slot))).await?;
+                pdf_slot = Some(permit);
+            }
             while !too_large && let Some(chunk) = limits.server(response.chunk()).await? {
                 self.activity.touch();
                 count_bytes(chunk.len());
@@ -263,6 +274,7 @@ impl Crawler {
             headers,
             location,
             body,
+            pdf_slot,
         })
     }
 
@@ -319,6 +331,20 @@ impl TimeLimits {
             .map_err(FetchError::from_reqwest)
     }
 
+    /// Waits for the PDF slot for at most the fetch time, so a stuck parse cannot hold every
+    /// worker; the wait does not count against this fetch.
+    async fn queue(&mut self, slot: Arc<Semaphore>) -> Result<OwnedSemaphorePermit, FetchError> {
+        let queued = Instant::now();
+        let permit = tokio::time::timeout(self.fetch_limit, slot.acquire_owned())
+            .await
+            .map_err(|_| {
+                FetchError::Failed(Failure::Timeout, "no PDF slot within the time limit".into())
+            })?
+            .expect("the semaphore is never closed");
+        self.start += queued.elapsed();
+        Ok(permit)
+    }
+
     async fn limiter(&self, wait: impl Future<Output = ()>) -> Result<(), FetchError> {
         tokio::time::timeout(self.fetch_left(), wait)
             .await
@@ -367,15 +393,15 @@ pub(super) fn wants_html_body(response: &reqwest::Response) -> bool {
     response.status().is_success() && is_html(response.headers())
 }
 
-/// The page of a PDF response within `limit`, waiting for the parse slot `parses` included, or
-/// why it is skipped (`extract::extract_pdf`). The permit moves into the blocking task, so a
-/// parse that outlives its time limit keeps holding it.
+/// The page of a PDF response within `limit`, or why it is skipped (`extract::extract_pdf`).
+/// The PDF slot moves into the blocking task, so a parse that outlives its time limit keeps
+/// holding it; with a page it comes back to be held while the page is indexed.
 pub(super) async fn extract_pdf_page(
-    parses: &Arc<Semaphore>,
     url: &Url,
     fetched: Fetched,
+    slot: OwnedSemaphorePermit,
     limit: Duration,
-) -> Result<extract::Page, &'static str> {
+) -> Result<(extract::Page, OwnedSemaphorePermit), &'static str> {
     let deadline = Instant::now() + limit;
     let x_robots_tag: Vec<String> = fetched
         .headers
@@ -383,14 +409,10 @@ pub(super) async fn extract_pdf_page(
         .iter()
         .filter_map(|v| v.to_str().ok().map(str::to_owned))
         .collect();
-    let permit = tokio::time::timeout(limit, Arc::clone(parses).acquire_owned())
-        .await
-        .map_err(|_| "parse time limit reached")?
-        .expect("the semaphore is never closed");
     let url = url.clone();
     let parse = tokio::task::spawn_blocking(move || {
-        let _permit = permit;
-        extract::extract_pdf(&fetched.body, &url, &x_robots_tag, deadline)
+        let page = extract::extract_pdf(&fetched.body, &url, &x_robots_tag, deadline);
+        page.map(|page| (page, slot))
     });
     // The parse stops itself at the deadline between pages; this ends the wait for one stuck
     // inside a page.

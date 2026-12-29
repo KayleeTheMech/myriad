@@ -50,8 +50,8 @@ pub struct Config {
     pub crawl_pdf: bool,
     /// `MYRIAD_MAX_PDF_BYTES`: a PDF response above this is skipped; HTML keeps `MAX_PAGE_BYTES`.
     pub max_pdf_bytes: NonZeroUsize,
-    /// `MYRIAD_PDF_PARSE_SECS`: time one PDF gets to be read, waiting for the one parse at a time
-    /// included; a slower one is skipped.
+    /// `MYRIAD_PDF_PARSE_SECS`: time one PDF gets to be parsed, after its download; a slower one
+    /// is skipped.
     pub pdf_timeout: Duration,
     pub server_timeout: Duration,
     pub fetch_timeout: Duration,
@@ -123,7 +123,7 @@ impl Default for Config {
             max_nesting: NonZeroUsize::new(512).expect("not zero"),
             crawl_pdf: true,
             // Parsing takes several times the file's size in memory, and one PDF at a time on a Pi 3.
-            max_pdf_bytes: NonZeroUsize::new(8 * 1024 * 1024).expect("not zero"),
+            max_pdf_bytes: NonZeroUsize::new(6 * 1024 * 1024).expect("not zero"),
             pdf_timeout: Duration::from_secs(30),
             server_timeout: Duration::from_secs(60),
             fetch_timeout: Duration::from_secs(90),

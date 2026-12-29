@@ -733,8 +733,8 @@ the make command line (`make live-demo … MYRIAD_MAX_DEPTH=3`):
 | `MYRIAD_MAX_PAGES_PER_DOMAIN` | `max_pages_per_domain` | `unlimited` (built-in 2,000) | the same over the hosts of one registrable domain; the built-in 2,000 is what stopped the first Wikipedia crawl near 2,000 pages |
 | `MYRIAD_MAX_HOSTS` | `max_hosts` | 200 (built-in 100,000) | hosts the crawl fetches from; links to further hosts are refused |
 | `MYRIAD_CRAWL_PDF` | `crawl_pdf` | built-in on; off in the Pi role | `0`, `1`, `true` or `false`. Off skips `application/pdf` like any other non-HTML type: the body is not read, nothing is parsed, no `fetch_errors` count, and the parse slot is never set up (D 0034). See "PDF documents" below |
-| `MYRIAD_MAX_PDF_BYTES` | `max_pdf_bytes` | built-in 8,388,608 | size of a PDF response above which it is skipped (counted `too_large`); HTML pages stay at 2 MiB. See "PDF documents" below |
-| `MYRIAD_PDF_PARSE_SECS` | `pdf_parse_secs` | built-in 30 | time one PDF gets to be read, waiting for the one parse at a time included; a slower one is skipped |
+| `MYRIAD_MAX_PDF_BYTES` | `max_pdf_bytes` | built-in 6,291,456 | size of a PDF response above which it is skipped (counted `too_large`); HTML pages stay at 2 MiB. See "PDF documents" below |
+| `MYRIAD_PDF_PARSE_SECS` | `pdf_parse_secs` | built-in 30 | time one PDF gets to be parsed; a slower one is skipped |
 | `DOMAINS` | `allow_domains` | empty: every domain | domain ids the crawl stays in, such as `wikipedia.org` for every language's Wikipedia |
 | `LIVE_REVISIT_S` | `revisit_interval_s` | 86400 | continuous crawl: a page is fetched again (conditionally) once its last fetch is a day old, so the crawl never finishes; 0 lets it finish |
 | `SHINIGAMI` | – | 1 when the filters exist | Shinigami Eyes labels, below; `SHINIGAMI=` turns them off |
@@ -751,8 +751,10 @@ The same rules apply as for HTML: robots.txt, the address guard, block filters, 
 (`noindex`, `nofollow`, `max-snippet`), `MYRIAD_LANGUAGES`, the page limits, and the links found are followed under the
 same depth and domain rules. A server that sends a PDF as `application/octet-stream` is not read.
 
-- **Limits.** A PDF over `MYRIAD_MAX_PDF_BYTES` (8 MiB) is not read to the end. One PDF parses at a time, on the
-  blocking pool, for at most `MYRIAD_PDF_PARSE_SECS` (30 s) including the wait for its turn; a slower one is skipped.
+- **Limits.** A PDF over `MYRIAD_MAX_PDF_BYTES` (6 MiB) is not read to the end. One PDF at a time is downloaded,
+  parsed and indexed, the public and the private crawl together; a worker with another PDF waits for its turn for at
+  most `MYRIAD_FETCH_TIMEOUT_SECS`, then skips it (counted `timeout`). The server may close the waiting connection
+  earlier. Parsing runs on the blocking pool for at most `MYRIAD_PDF_PARSE_SECS` (30 s); a slower one is skipped.
   The parse stops at about 4 MiB of text. Before parsing, every zlib stream in the file is inflated against a cap
   (32 MiB each, 128 MiB together), so a decompression bomb is refused instead of filling memory; a stream behind
   another filter first (ASCII85, LZW) is not checked. The crawler may use several times the file's size while parsing:

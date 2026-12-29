@@ -74,7 +74,7 @@ async fn a_pdf_is_skipped_without_an_error_when_crawl_pdf_is_off() {
         ..test_config()
     };
     let crawler = crawler_with(&index_url, config);
-    assert!(crawler.pdf_parses.is_none());
+    assert!(crawler.pdf_slot.is_none());
     let seeds = vec![url(&format!("http://{site}/"))];
     Arc::clone(&crawler).crawl(seeds, Scope::Private).await;
     assert_eq!(posted(&posts), [("private", "/".to_owned())]);
@@ -83,8 +83,43 @@ async fn a_pdf_is_skipped_without_an_error_when_crawl_pdf_is_off() {
 }
 
 #[test]
-fn the_parse_slot_exists_only_with_crawl_pdf() {
-    assert!(crawler("http://index.test").pdf_parses.is_some());
+fn the_pdf_slot_exists_only_with_crawl_pdf() {
+    assert!(crawler("http://index.test").pdf_slot.is_some());
+}
+
+#[tokio::test]
+async fn a_pdf_waits_for_the_slot_and_frees_it_once_indexed() {
+    let (index_url, posts) = spawn_index().await;
+    let report = test_pdf(None, &["Findings of the year"], &[]);
+    let (site, _) = spawn_site(vec![("/doc.pdf", pdf(report))]).await;
+    let crawler = crawler(&index_url);
+    let slot = Arc::clone(crawler.pdf_slot.as_ref().unwrap());
+    let held = Arc::clone(&slot).acquire_owned().await.unwrap();
+    let seeds = vec![url(&format!("http://{site}/doc.pdf"))];
+    let crawl = tokio::spawn(Arc::clone(&crawler).crawl(seeds, Scope::Private));
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    assert!(posted(&posts).is_empty());
+    drop(held);
+    crawl.await.unwrap();
+    assert_eq!(posted(&posts), [("private", "/doc.pdf".to_owned())]);
+    assert_eq!(slot.available_permits(), 1);
+}
+
+#[tokio::test]
+async fn a_pdf_that_gets_no_slot_in_time_is_skipped_and_counted_as_a_timeout() {
+    let (index_url, posts) = spawn_index().await;
+    let report = test_pdf(None, &["Findings of the year"], &[]);
+    let (site, _) = spawn_site(vec![("/doc.pdf", pdf(report))]).await;
+    let config = Config {
+        fetch_timeout: Duration::from_millis(200),
+        ..test_config()
+    };
+    let crawler = crawler_with(&index_url, config);
+    let _held = crawler.pdf_slot.as_ref().unwrap().acquire().await.unwrap();
+    let seeds = vec![url(&format!("http://{site}/doc.pdf"))];
+    Arc::clone(&crawler).crawl(seeds, Scope::Private).await;
+    assert!(posted(&posts).is_empty());
+    assert_eq!(crawler.status().private.fetch_errors.timeout, 1);
 }
 
 /// The page limit stays what bounds HTML; a PDF above it is read.
