@@ -752,6 +752,11 @@ the make command line (`make live-demo … MYRIAD_MAX_DEPTH=3`):
 keeps its meaning, so `max_depth = 0` still fetches only the seeds. The node keeps serving searches while it
 crawls.
 
+**"You are leaving" links.** A link whose path names a redirect page (such as `dereferrer`, `redirect`, `out`, `away` or
+`linkfilter`) and whose `url`, `u`, `q`, `to` or `target` parameter holds a whole http(s) address is followed to that
+address; the page in between is neither fetched nor indexed. A redirect link that hides its target behind a token is
+fetched like any link.
+
 **PDF documents — unit and crawl tests (`crawl/tests/pdf.rs`, `extract/pdf/tests.rs`); no container run yet.** A response
 with `Content-Type: application/pdf` (or `application/x-pdf`) is read like a page: its text, a title (the document's
 `/Title`, else the first line of text) and the http(s) targets of its link annotations go to the index; the URL is the id.

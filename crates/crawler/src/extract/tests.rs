@@ -243,6 +243,30 @@ fn links_are_absolute_without_fragment_and_nofollow() {
 }
 
 #[test]
+fn a_dereferrer_link_leads_to_its_target() {
+    let p = page(
+        "<a href=\"/hub/dereferrer/aa18?url=https://a.example/:9JShXmQDOsR2t_vAnURW1uq64QpMUIIiE6cvM_yr8gw\">1</a>\
+         <a href=\"/dereferrer/1?url=https%3A%2F%2Fb.example%3A8080\">2</a>\
+         <a href=\"/dereferrer/2?url=javascript:alert(1)\">3</a>\
+         <a href=\"/login?url=https://c.example/\">4</a>\
+         <a href=\"https://www.google.com/url?q=https://d.example/x\">5</a>\
+         <a href=\"https://l.facebook.com/l.php?u=https%3A%2F%2Fe.example%2F\">6</a>",
+    );
+    let links: Vec<&str> = p.links.iter().map(Url::as_str).collect();
+    assert_eq!(
+        links,
+        [
+            "https://a.example/",
+            "https://b.example:8080/",
+            "https://example.org/dereferrer/2?url=javascript:alert(1)",
+            "https://example.org/login?url=https://c.example/",
+            "https://d.example/x",
+            "https://e.example/",
+        ]
+    );
+}
+
+#[test]
 fn base_href_resolves_links() {
     let p = page("<head><base href=\"https://cdn.example/x/\"></head><a href=\"y\">y</a>");
     assert_eq!(p.links[0].as_str(), "https://cdn.example/x/y");

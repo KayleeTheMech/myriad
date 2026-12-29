@@ -26,6 +26,28 @@ pub use self::pdf::extract_pdf;
 #[cfg(test)]
 pub(crate) use self::pdf::tests::{padded_pdf, test_pdf};
 
+/// Path segments, without a file ending, that name a redirect page.
+const REDIRECT_PAGES: &[&str] = &[
+    "away",
+    "deref",
+    "dereferer",
+    "dereferrer",
+    "external",
+    "l",
+    "leave",
+    "leaving",
+    "linkfilter",
+    "out",
+    "outbound",
+    "redir",
+    "redirect",
+    "url",
+];
+/// Query parameters a redirect page takes its target in.
+const TARGET_KEYS: &[&str] = &["url", "u", "q", "to", "target"];
+/// Shortest `:<signature>` cut off a dereferrer's target, so a port is never taken for one.
+const MIN_SIGNATURE_CHARS: usize = 20;
+
 /// Language detection reads only the start of the text; enough for whatlang, bounded on a Pi.
 const LANGUAGE_SAMPLE_CHARS: usize = 4000;
 
@@ -230,6 +252,7 @@ fn links(document: &Html, url: &Url) -> (Vec<Url>, Vec<OutLink>) {
             continue;
         }
         link.set_fragment(None);
+        let link = dereferrer_target(&link).unwrap_or(link);
         if out.len() < MAX_OUT_LINKS && link != page {
             out.push(OutLink {
                 url: link.to_string(),
@@ -239,6 +262,34 @@ fn links(document: &Html, url: &Url) -> (Vec<Url>, Vec<OutLink>) {
         followed.push(link);
     }
     (followed, out)
+}
+
+/// The page a "you are leaving" link leads to, so the crawl fetches it without the pages in between.
+/// The path must name a redirect page and a query parameter must hold the whole http(s) target,
+/// which some sites follow with `:<signature>`.
+fn dereferrer_target(link: &Url) -> Option<Url> {
+    let redirects = |segment: &str| {
+        let name = segment.split('.').next().unwrap_or_default();
+        REDIRECT_PAGES
+            .iter()
+            .any(|page| name.eq_ignore_ascii_case(page))
+    };
+    if !link.path_segments()?.any(redirects) {
+        return None;
+    }
+    let (_, value) = link.query_pairs().find(|(key, value)| {
+        TARGET_KEYS.contains(&&**key)
+            && (value.starts_with("https://") || value.starts_with("http://"))
+    })?;
+    let signed = value.rsplit_once(':').filter(|(_, signature)| {
+        signature.len() >= MIN_SIGNATURE_CHARS
+            && signature
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
+    });
+    let mut target = Url::parse(signed.map_or(&*value, |(target, _)| target)).ok()?;
+    target.set_fragment(None);
+    Some(target)
 }
 
 /// A link's words: its text, else the `alt` of an image in it; at most `MAX_ANCHOR_CHARS`.

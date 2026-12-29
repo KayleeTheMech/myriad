@@ -195,7 +195,9 @@ evening 2026-10-30 (lane logs, cited as `log-lane-…`). WO is the work order "#
 - **Decision:** a hop is a link that leaves the current registrable domain; links inside a domain are not hops.
   `MYRIAD_MAX_SITE_HOPS` 0 stays on the seeds' domains, 1 adds the domains they link to, and so on; the smallest count
   per domain wins; cross-domain redirects count; revisits never open new domains; unset keeps no hop table. The live
-  demo defaults to `SITE_HOPS=1`.
+  demo defaults to `SITE_HOPS=1`. A link to a redirect page that names its target (`…/redirect?url=…`) counts as a
+  link to the target; the redirect page is not fetched (provisional, 2026-12-29;
+  `crates/crawler/src/extract.rs::dereferrer_target`).
 - **Why:** link depth limited crawling inside a site; the maintainer wanted to bound the crawl by sites.
 - **Binds:** `crates/crawler/src/crawl/frontier.rs`, `Makefile` (`live-demo SITE_HOPS= MAX_DEPTH=`).
 - **Status:** decided (the maintainer, 2026-10-29; the default 1 kept 2026-10-30).
