@@ -13,4 +13,5 @@ pub mod mock_sites;
 pub mod shinigami;
 pub mod shinigami_id;
 pub mod shinigami_labels;
+pub mod shinigami_proxy;
 pub mod wiki_sample;
