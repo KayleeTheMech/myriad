@@ -47,7 +47,6 @@ fn card(url: &str, code: &str, public_url: &str) -> Result<String, String> {
 <p><b>What it does.</b> Lets you vote on pages: a tag, for example "spam", counts as your vote. Works once; keep it to yourself until then.</p>
 <p><b>How.</b> Scan the square (browser with JavaScript on), choose a user name and password, press "Register". Or open <b>{address}</b>, "Account", "Register" and type the code.</p>
 <p><b>Keep the password.</b> This node cannot reset it; a lost password needs a new invite.</p>
-<p class="small">An experiment in search run by many small nodes instead of one company. Unfinished, made by volunteers.</p>
 </div>
 "#
     ))
@@ -99,7 +98,6 @@ body { margin: 0; font: 7.5pt/1.25 sans-serif; color: #000; background: #fff; }
 .head .qr { width: 26mm; height: 26mm; flex: none; }
 h1 { margin: 0 0 1mm; font-size: 9.5pt; line-height: 1.2; }
 .code { font: bold 11pt monospace; letter-spacing: 0.3mm; }
-.small { font-size: 6.5pt; }
 </style>
 </head>
 <body>
