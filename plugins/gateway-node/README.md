@@ -10,3 +10,5 @@ A plugin may be written in any language whose runtime the image has; the registe
 - It is started once per query, reads `{"query":"…"}` on stdin and writes
   `{"results":[{"title":"…","url":"…","snippet":"…","language":"en"}]}` on stdout; `language` is optional.
 - A non-zero exit, more than 1 MiB of output or the register's timeout drops the plugin's results.
+- It inherits the gateway node's environment. `wikipedia.py` reads `WIKIPEDIA_CONTACT`, an address or URL of whoever
+  runs the node, and names it in its User-Agent, as Wikimedia's User-Agent policy asks.
