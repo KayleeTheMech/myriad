@@ -43,6 +43,13 @@ fn crawl_status() -> Value {
                 "beta.test": { "fetched": 7, "ingested": 6, "blocked": 0, "queued": 13 },
             },
             "refused": { "private": 1, "not_allowed": 0, "denied": 3 },
+            "domains": {
+                "alpha.test": { "fetched": 11, "ingested": 9, "origin": "seed" },
+                "beta.test": { "fetched": 7, "ingested": 6, "origin": "outside" },
+            },
+            "domain_count": 2,
+            "seed_fetched": 11,
+            "dropped": { "queue_full": 4, "host_share": 2 },
         },
         "private": {
             "finished": false,
@@ -451,6 +458,17 @@ async fn the_right_secret_sets_a_session_cookie_and_the_dashboard_shows_crawl_re
             "4 queued"
         ])
     );
+    // Crawl focus: the share on seed domains, each domain's kind, and the dropped links.
+    let public = section(&page, "dashboard-public");
+    for part in [
+        "<strong>61%</strong> of fetches are on seed domains.",
+        r#"<td class="domain-name">beta.test</td><td>outside</td>"#,
+        "4 queue full",
+        "2 host&#39;s share full",
+    ] {
+        let found = public.contains(part) || public.contains(&part.replace("&#39;", "'"));
+        assert!(found, "{part} in {public}");
+    }
     // Releases: use, version, when taken (from the engine's events), expiry.
     let releases = section(&page, "dashboard-releases");
     assert_eq!(

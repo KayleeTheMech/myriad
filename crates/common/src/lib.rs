@@ -37,8 +37,8 @@ pub use community::{
     RevocationList, RevocationReason, RevokedAnswer, Root, Successor, parse_root,
 };
 pub use crawl::{
-    CrawlStatus, CrawlerActivity, FetchErrors, HostCounts, RECENT_PAGES, RecentPage, Refusals,
-    ScanStatus, ScopeStatus,
+    CrawlStatus, CrawlerActivity, DomainCounts, DomainOrigin, DroppedLinks, FetchErrors,
+    HostCounts, RECENT_PAGES, RecentPage, Refusals, STATUS_DOMAINS, ScanStatus, ScopeStatus,
 };
 pub use federation::{
     Evidence, EvidenceRequest, FederationAnswer, FederationRequest, FederationResult, FilterId,

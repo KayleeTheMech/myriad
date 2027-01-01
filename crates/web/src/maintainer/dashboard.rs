@@ -2,14 +2,15 @@
 //! crawl host names never reach the template; the private scope is passed on as counts only.
 
 use std::cmp::Reverse;
+use std::collections::BTreeMap;
 
 use askama::Template;
 use axum::{http::StatusCode, response::Response};
 use serde::Deserialize;
 
 use common::{
-    CrawlStatus, FILTER_EVENTS, FilterEvent, FilterEventKind, FilterSet, HostCounts, NodeStats,
-    Refusals, ScopeStatus,
+    CrawlStatus, DomainCounts, DomainOrigin, DroppedLinks, FILTER_EVENTS, FilterEvent,
+    FilterEventKind, FilterSet, HostCounts, NodeStats, Refusals, ScopeStatus,
 };
 
 use super::labels::{self, LabelsPanel};
@@ -78,6 +79,12 @@ struct CrawlView {
     /// All public hosts, shown or not; the total sums them all.
     public_host_count: usize,
     public_total: HostCounts,
+    /// At most [`PUBLIC_DOMAIN_ROWS`], most fetched first.
+    public_domains: Vec<DomainRow>,
+    public_domain_count: usize,
+    /// Percent of the fetches on a configured or volunteered seed's domain.
+    seed_share: u64,
+    public_dropped: DroppedLinks,
     public_refused: Refusals,
     public_pace: Pace,
     /// The public crawl's last pages, newest first; the private scope's are never read.
@@ -94,6 +101,34 @@ struct CrawlView {
 struct HostRow {
     host: String,
     counts: HostCounts,
+}
+
+/// Rows of the dashboard's domain table.
+const PUBLIC_DOMAIN_ROWS: usize = 15;
+
+struct DomainRow {
+    domain: String,
+    origin: &'static str,
+    counts: DomainCounts,
+}
+
+/// The most fetched of the public domains the crawler lists.
+fn domain_rows(domains: &BTreeMap<String, DomainCounts>) -> Vec<DomainRow> {
+    let mut rows: Vec<DomainRow> = domains
+        .iter()
+        .map(|(domain, &counts)| DomainRow {
+            domain: domain.clone(),
+            origin: match counts.origin {
+                DomainOrigin::Seed => "seed",
+                DomainOrigin::Volunteered => "volunteered",
+                DomainOrigin::Outside => "outside",
+            },
+            counts,
+        })
+        .collect();
+    rows.sort_by_key(|row| Reverse(row.counts.fetched));
+    rows.truncate(PUBLIC_DOMAIN_ROWS);
+    rows
 }
 
 /// The line under a crawl's heading (D0086) and its fetch errors.
@@ -513,10 +548,18 @@ impl CrawlView {
         // A stable sort after the host names, so equal counts keep their order between reloads.
         public_hosts.sort_by_key(|row| Reverse((row.counts.fetched, row.counts.queued)));
         public_hosts.truncate(PUBLIC_HOST_ROWS);
+        let public_total = total(&status.public);
+        let seed_share = (status.public.seed_fetched * 100)
+            .checked_div(u64::from(public_total.fetched))
+            .unwrap_or(0);
         CrawlView {
+            public_domains: domain_rows(&status.public.domains),
+            public_domain_count: status.public.domain_count as usize,
+            seed_share,
+            public_dropped: status.public.dropped,
             accept_unverified_tls: status.accept_unverified_tls,
             public_finished: status.public.finished,
-            public_total: total(&status.public),
+            public_total,
             public_host_count: status.public.hosts.len(),
             public_refused: status.public.refused,
             public_pace: Pace::new(&status.public, now),

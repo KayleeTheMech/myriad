@@ -49,6 +49,12 @@ pub(super) struct SavedState {
     /// Fetches per registrable domain.
     #[serde(default)]
     pub(super) domains: Vec<(String, u32)>,
+    /// Fetches per domain that the volunteered budget has counted; public crawl only.
+    #[serde(default)]
+    pub(super) followed: Vec<(String, u32)>,
+    /// Canonical ids of the pages fetched as ones only a submission leads to.
+    #[serde(default)]
+    pub(super) followed_pages: Vec<String>,
     #[serde(default)]
     pub(super) robots: Vec<SavedRobots>,
 }
@@ -59,6 +65,9 @@ pub(super) struct SavedLink {
     pub(super) depth: u32,
     /// Domain hops of the link's domain; 0 without `MYRIAD_MAX_SITE_HOPS`.
     pub(super) hops: u32,
+    /// Whether only a submitted page leads to it.
+    #[serde(default)]
+    pub(super) followed: bool,
 }
 
 /// A bare host seed (D0035): both bases, the retry delays already waited, and the base that
@@ -99,6 +108,8 @@ impl SavedState {
         self.fetched.truncate(config.max_saved_fetched);
         self.hosts.truncate(config.max_hosts.get());
         self.domains.truncate(config.max_hosts.get());
+        self.followed.truncate(config.max_hosts.get());
+        self.followed_pages.truncate(config.max_saved_fetched);
         self.robots.truncate(config.robots_cache_origins.get());
         self
     }
@@ -450,6 +461,12 @@ impl Crawler {
                 let known = counts.domains.entry((scope, domain.clone())).or_default();
                 *known = (*known).max(*fetched);
             }
+            if scope == Scope::Public {
+                for (domain, fetched) in saved.followed.iter().take(max) {
+                    let known = counts.followed.entry(domain.clone()).or_default();
+                    *known = (*known).max(*fetched);
+                }
+            }
         }
         self.robots
             .lock()
@@ -470,6 +487,7 @@ impl Crawler {
             url: url.to_string(),
             depth,
             hops: frontier.hops_of(&domain_key(url.host_str().unwrap_or_default())),
+            followed: frontier.is_followed(url),
         };
         let queue = running
             .chain(frontier.links())
@@ -477,8 +495,16 @@ impl Crawler {
             .map(link)
             .collect();
         let max = self.config.max_hosts.get();
-        let (hosts, domains) = {
+        let (hosts, domains, followed) = {
             let mut counts = self.counts.lock().unwrap();
+            let followed = match scope {
+                Scope::Public => counts
+                    .followed
+                    .iter()
+                    .map(|(domain, fetched)| (domain.clone(), *fetched))
+                    .collect(),
+                Scope::Private => Vec::new(),
+            };
             let hosts = scope_status(&mut counts.status, scope)
                 .hosts
                 .iter()
@@ -496,7 +522,7 @@ impl Crawler {
                 .take(max)
                 .map(|((_, domain), fetched)| (domain.clone(), *fetched))
                 .collect();
-            (hosts, domains)
+            (hosts, domains, followed)
         };
         SavedState {
             version: VERSION,
@@ -506,6 +532,8 @@ impl Crawler {
             fetched: fetched.newest(),
             hosts,
             domains,
+            followed,
+            followed_pages: frontier.followed_done.iter().cloned().collect(),
             robots: self
                 .robots
                 .lock()

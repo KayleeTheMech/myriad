@@ -717,7 +717,7 @@ make live-demo SEEDS=https://en.wikipedia.org/wiki/Water CONTACT=https://example
   `seeds`) takes the same entries; `MYRIAD_PRIVATE_SEEDS` takes URLs only. If seeds are given and none is valid,
   the crawler refuses to start and names each entry and why. Volunteered seeds (`POST /seeds`) still take URLs only.
 
-The crawl digs into a site at any depth: no depth limit and no page limit per host or per domain. It leaves the
+The crawl digs into a site at any depth: no depth limit and no page limit per host or per domain (volunteered domains keep their budget of 500). It leaves the
 seeds' domains by one domain hop (`SITE_HOPS=1`): the seeds' domains and the domains their pages link to, no
 further; `SITE_HOPS=0` stays on the seeds' domains, `SITE_HOPS=` follows links everywhere. What bounds it is
 the frontier (100,000 links queued, 1,000,000 remembered as seen; further links are dropped and counted), the host
@@ -737,8 +737,9 @@ the make command line (`make live-demo … MYRIAD_MAX_DEPTH=3`):
 |---|---|---|---|
 | `MAX_DEPTH` (`MYRIAD_MAX_DEPTH`) | `max_depth` | `unlimited` (built-in 5) | link depth from a seed, every link counted, within a site too; 0 fetches only the seeds. `MYRIAD_MAX_DEPTH=` on the command line still works and wins over `MAX_DEPTH` |
 | `SITE_HOPS` (`MYRIAD_MAX_SITE_HOPS`) | `max_site_hops` | 1 (built-in `unlimited`) | domain hops from the seeds' domains: a link to another registrable domain is one hop, a link within a domain none. 0 stays on the seeds' domains, 1 also crawls the domains their pages link to, 2 the domains those link to. A domain keeps the fewest hops of any path to it; a redirect to another domain counts as a hop and is not followed without one left. Empty or `unlimited`: no limit |
-| `MYRIAD_MAX_PAGES_PER_HOST` | `max_pages_per_host` | `unlimited` (built-in 500) | fetches per host, redirects, errors and refusals included, robots.txt not |
-| `MYRIAD_MAX_PAGES_PER_DOMAIN` | `max_pages_per_domain` | `unlimited` (built-in 2,000) | the same over the hosts of one registrable domain; the built-in 2,000 is what stopped the first Wikipedia crawl near 2,000 pages |
+| `MYRIAD_MAX_PAGES_PER_HOST` | `max_pages_per_host` | `unlimited` (built-in 50,000) | fetches per host, redirects, errors and refusals included, robots.txt not; the built-in value only ends traps such as endless calendars |
+| `MYRIAD_MAX_PAGES_PER_DOMAIN` | `max_pages_per_domain` | `unlimited` (built-in `unlimited`) | the same over the hosts of one registrable domain |
+| `MYRIAD_MAX_PAGES_PER_VOLUNTEERED_DOMAIN` | `max_pages_per_volunteered_domain` | built-in 500 | per domain, how many pages are fetched that only a submission ("Index your webpage") leads to: the submitted page and the links followed from it on that domain. A link found any other way is never limited by it, nor is a domain of a configured seed or a submitted URL itself |
 | `MYRIAD_MAX_HOSTS` | `max_hosts` | 200 (built-in 100,000) | hosts the crawl fetches from; links to further hosts are refused |
 | `MYRIAD_CRAWL_PDF` | `crawl_pdf` | built-in on; off in the Pi role | `0`, `1`, `true` or `false`. Off skips `application/pdf` like any other non-HTML type: the body is not read, nothing is parsed, no `fetch_errors` count, and the parse slot is never set up (D 0034). See "PDF documents" below |
 | `MYRIAD_MAX_PDF_BYTES` | `max_pdf_bytes` | built-in 6,291,456 | size of a PDF response above which it is skipped (counted `too_large`); HTML pages stay at 2 MiB. See "PDF documents" below |
@@ -748,7 +749,7 @@ the make command line (`make live-demo … MYRIAD_MAX_DEPTH=3`):
 | `SHINIGAMI` | – | 1 when the filters exist | Shinigami Eyes labels, below; `SHINIGAMI=` turns them off |
 | `RUST_LOG` | – (environment only) | `info,crawler=debug` | the crawler logs every URL it ingests, refuses or fails to fetch |
 
-`unlimited` is accepted by `max_depth`, `max_site_hops`, `max_pages_per_host` and `max_pages_per_domain` (variable or key); a number
+`unlimited` is accepted by `max_depth`, `max_site_hops` and the three `max_pages_per_*` limits (variable or key); a number
 keeps its meaning, so `max_depth = 0` still fetches only the seeds. The node keeps serving searches while it
 crawls.
 
@@ -1304,7 +1305,7 @@ then works as before, plain HTTP on every address, for a private network only) a
   Evidence checks (D0055) are on: `evidence_engine_url` and `evidence_crawler_url` in the role file
   point at the node's own engine and crawler. `PROBATION_DAYS` (default 7) is the days before a certificate's
   votes count; the default means no verdict at the stand (PQ25 in `docs/policy-questions.md`).
-- Page limits stay at the crawler's defaults (500 per host, 2,000 per domain, depth 5 per cycle) unless set;
+- Page limits stay at the crawler's defaults (50,000 per host, none per domain, 500 per volunteered domain, depth 5 per cycle) unless set;
   `MYRIAD_ANSWER_FROM` stays `anyone`, so strangers on the network can query 29174 (PQ19). A two-node community
   needs `MYRIAD_VERDICT_MIN_VOTES=2` for page verdicts ("Filters" below); both roles' `filters.toml` set it, and both
   filters services run with it.

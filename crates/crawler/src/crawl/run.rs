@@ -8,6 +8,8 @@ use std::time::Instant;
 use tokio::task::{Id, JoinSet};
 use url::Url;
 
+use common::DroppedLinks;
+
 use super::counts::{scope_status, unix_now};
 use super::frontier::Frontier;
 use super::revisit::Revisits;
@@ -37,6 +39,14 @@ impl Crawler {
                 .filter_map(|url| url.host_str().map(str::to_owned))
                 .collect(),
         );
+        if scope == Scope::Public {
+            let configured = seeds.iter().chain(&self.config.shared_seeds);
+            self.counts
+                .lock()
+                .unwrap()
+                .seed_domains
+                .extend(configured.filter_map(|url| url.host_str()).map(domain_key));
+        }
         let workers = match scope {
             Scope::Public => self.config.public_workers,
             Scope::Private => self.config.private_workers,
@@ -57,13 +67,22 @@ impl Crawler {
         for link in &saved.queue {
             if let Some(url) = self.restorable(link, scope, &seed_hosts) {
                 let domain = domain_key(url.host_str().unwrap_or_default());
-                frontier.push_hopped(url, link.depth, &domain, link.hops);
+                if link.followed {
+                    frontier.push_followed(url, link.depth, &domain, link.hops);
+                } else {
+                    frontier.push_hopped(url, link.depth, &domain, link.hops);
+                }
             }
+        }
+        for id in saved.followed_pages {
+            frontier.remember_followed(id);
         }
         let secs = interval.map(|interval| interval.as_secs());
         for seed in seeds {
-            let held = common::canonical_page_id(seed.as_str())
-                .is_ok_and(|id| fetched.recent(&id, now, secs));
+            // A configured seed that was read as a submitted page is read again.
+            let held = !frontier.unfollow(&seed)
+                && common::canonical_page_id(seed.as_str())
+                    .is_ok_and(|id| fetched.recent(&id, now, secs));
             if !held {
                 let domain = domain_key(seed.host_str().unwrap_or_default());
                 frontier.push_hopped(seed, 0, &domain, 0);
@@ -122,7 +141,13 @@ impl Crawler {
                 for seed in found {
                     stopped.remove(seed.host_str().unwrap_or_default());
                     let domain = domain_key(seed.host_str().unwrap_or_default());
-                    frontier.push_seed(seed, &domain);
+                    // A seed of the crawl-share split is an operator's seed, submitted too or not.
+                    let configured = self.counts.lock().unwrap().seed_domains.contains(&domain);
+                    if !configured && self.is_volunteered(&seed) {
+                        frontier.push_submitted(seed, &domain);
+                    } else {
+                        frontier.push_seed(seed, &domain);
+                    }
                 }
             }
             while tasks.len() < workers
@@ -138,11 +163,12 @@ impl Crawler {
                 let may_hop = self.config.max_site_hops.is_none_or(|max| {
                     frontier.hops_of(&domain_key(url.host_str().unwrap_or_default())) < max
                 });
+                let followed = frontier.is_followed(&url);
                 let task = tasks.spawn(async move {
                     let crawled = crawler
-                        .crawl_page(page, scope, &seed_hosts, revisit, may_hop)
+                        .crawl_page(page, scope, &seed_hosts, revisit, may_hop, followed)
                         .await;
-                    (depth, crawled)
+                    (depth, followed, crawled)
                 });
                 running.insert(task.id(), (url, turn, depth, revisiting));
             }
@@ -245,7 +271,7 @@ impl Crawler {
             });
             // A panic ends its fetch task only (D0010). The log line leaves out the
             // panic message, which can quote anything; `common`'s panic hook logs where it was.
-            let (depth, page) = match result {
+            let (depth, was_followed, page) = match result {
                 Ok((_, done)) => done,
                 Err(err) => {
                     let url = url.map(String::from);
@@ -268,12 +294,37 @@ impl Crawler {
             {
                 fetched.record(id, at);
             }
+            // The domain whose links stay followed ones: none once the page was found otherwise.
+            let mut followed = None;
+            if let Some(url) = url.as_ref() {
+                let still = frontier.finish_followed(url, page.is_some());
+                let domain = domain_key(url.host_str().unwrap_or_default());
+                // A link the budget refused is forgotten, so any later find queues it again; one
+                // found otherwise while it was refused is queued again now.
+                if was_followed
+                    && page.is_none()
+                    && !revisited
+                    && self.over_volunteered_budget(&self.counts.lock().unwrap(), &domain)
+                    && let Ok(id) = common::canonical_page_id(url.as_str())
+                {
+                    frontier.seen.remove(&id);
+                    if !still {
+                        let hops = frontier.hops_of(&domain);
+                        frontier.push_hopped(url.clone(), depth, &domain, hops);
+                    }
+                }
+                followed = still.then_some(domain);
+            }
             let Some(page) = page else {
                 continue;
             };
             // Redirect hops add no depth. The final URL counts as seen, so links to it are not
             // fetched again.
             if let Ok(id) = common::canonical_page_id(page.url.as_str()) {
+                // A redirect's target is read again too, once found without a submission.
+                if followed.is_some() && !frontier.seen.contains(&id) {
+                    frontier.remember_followed(id.clone());
+                }
                 frontier.seen.insert(&id);
                 fetched.record(id, at);
             }
@@ -309,7 +360,11 @@ impl Crawler {
                 let link_domain = domain_key(link.host_str().unwrap_or_default());
                 let link_hops = hops.saturating_add(u32::from(link_domain != domain));
                 if self.config.max_site_hops.is_none_or(|max| link_hops <= max) {
-                    frontier.push_hopped(link, depth + step, &link_domain, link_hops);
+                    if followed.as_ref() == Some(&link_domain) {
+                        frontier.push_followed(link, depth + step, &link_domain, link_hops);
+                    } else {
+                        frontier.push_hopped(link, depth + step, &link_domain, link_hops);
+                    }
                 }
             }
         }
@@ -374,10 +429,11 @@ impl Crawler {
 
     /// Copies the frontier's per-host counts that moved since the last call into `/status`.
     pub(super) fn publish_queued(&self, scope: Scope, frontier: &mut Frontier) {
-        if frontier.changed.is_empty() {
-            return;
-        }
         let mut counts = self.counts.lock().unwrap();
+        scope_status(&mut counts.status, scope).dropped = DroppedLinks {
+            queue_full: frontier.dropped_full,
+            host_share: frontier.dropped_parked,
+        };
         for host in frontier.changed.drain() {
             match frontier.waiting.get(&host) {
                 Some(&n) => counts.queued.insert((scope, host), n),
@@ -389,11 +445,13 @@ impl Crawler {
     /// Logs what a pass of the crawl left out, once per pass rather than once per URL: at the
     /// end of a crawl, and in a continuous crawl each time it runs out of due pages.
     fn end_pass(&self, scope: Scope, frontier: &mut Frontier) {
-        let dropped = std::mem::take(&mut frontier.dropped_full);
+        let dropped = frontier.dropped_full - frontier.logged_full;
+        frontier.logged_full = frontier.dropped_full;
         if dropped > 0 {
             tracing::info!(?scope, dropped, "links dropped for a full frontier");
         }
-        let dropped = std::mem::take(&mut frontier.dropped_parked);
+        let dropped = frontier.dropped_parked - frontier.logged_parked;
+        frontier.logged_parked = frontier.dropped_parked;
         if dropped > 0 {
             tracing::info!(
                 ?scope,

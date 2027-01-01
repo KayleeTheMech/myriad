@@ -93,6 +93,53 @@ pub struct ScopeStatus {
     /// revisiting or while nothing is indexed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub next_revisit_at: Option<u64>,
+    /// The listed hosts' counts by registrable domain, the most fetched
+    /// [`STATUS_DOMAINS`](crate::STATUS_DOMAINS) domains; public crawl only.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub domains: BTreeMap<String, DomainCounts>,
+    /// All domains of the listed hosts, and the fetches on those of a configured or volunteered
+    /// seed, the ones cut from `domains` included.
+    #[serde(default)]
+    pub domain_count: u32,
+    #[serde(default)]
+    pub seed_fetched: u64,
+    /// Links the frontier had no room for since start.
+    #[serde(default)]
+    pub dropped: DroppedLinks,
+}
+
+/// Domains the crawler's `/status` lists at most, which bounds its size on a large crawl.
+pub const STATUS_DOMAINS: usize = 200;
+
+/// One registrable domain in `ScopeStatus::domains`.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DomainCounts {
+    pub fetched: u32,
+    pub ingested: u32,
+    #[serde(default)]
+    pub origin: DomainOrigin,
+}
+
+/// Why the crawl is on a domain.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum DomainOrigin {
+    /// The domain of a configured seed, `MYRIAD_SEEDS` or `MYRIAD_SHARED_SEEDS`.
+    Seed,
+    /// The domain of a volunteered seed and of no configured one.
+    Volunteered,
+    /// Reached through links only.
+    #[default]
+    Outside,
+}
+
+/// Times a link was dropped from a crawl's frontier; a link found again can be dropped again.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DroppedLinks {
+    /// `MYRIAD_MAX_QUEUED_LINKS` links, or `MYRIAD_MAX_SEEN_LINKS` domains, were held.
+    pub queue_full: u64,
+    /// A host with spaced requests had its share of the frontier waiting.
+    pub host_share: u64,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]

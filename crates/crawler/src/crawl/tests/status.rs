@@ -150,6 +150,26 @@ async fn status_counts_hops_errors_and_refusals_but_not_robots_txt() {
                 private: 1,
                 ..Refusals::default()
             },
+            domains: BTreeMap::from([
+                (
+                    "127.0.0.1".into(),
+                    common::DomainCounts {
+                        fetched: 1,
+                        ingested: 0,
+                        origin: common::DomainOrigin::Outside,
+                    },
+                ),
+                (
+                    "status.test".into(),
+                    common::DomainCounts {
+                        fetched: 4,
+                        ingested: 2,
+                        origin: common::DomainOrigin::Seed,
+                    },
+                ),
+            ]),
+            domain_count: 2,
+            seed_fetched: 4,
             ..ScopeStatus::default()
         },
         private: ScopeStatus {

@@ -25,6 +25,13 @@ pub(super) struct Crawled {
     pub(super) parents: bool,
 }
 
+/// A link only submitted pages lead to: its domain, and whether it was submitted itself.
+#[derive(Clone, Copy)]
+struct Follow<'a> {
+    domain: &'a str,
+    submitted: bool,
+}
+
 impl Crawler {
     /// Fetches one page, following up to `MAX_REDIRECTS` redirects; every hop passes the checks
     /// of a page fetch. `None` if the chain ended without a final response.
@@ -43,9 +50,15 @@ impl Crawler {
         seed_hosts: &HashSet<String>,
         revisit: Option<Revisit>,
         may_hop: bool,
+        followed: bool,
     ) -> Option<Crawled> {
         let task = InFlight::new(&self.activity);
         let domain = domain_key(url.host_str().unwrap_or_default());
+        // A submitted URL itself is fetched beyond the volunteered budget.
+        let follow = followed.then(|| Follow {
+            domain: &domain,
+            submitted: self.is_volunteered(&url),
+        });
         let mut chain = vec![url];
         loop {
             let url = chain
@@ -55,7 +68,7 @@ impl Crawler {
             let first = chain.len() == 1;
             let revisit = revisit.as_ref().filter(|_| first);
             let mut fetched = self
-                .fetch_page(&url, scope, seed_hosts, &task, revisit)
+                .fetch_page(&url, scope, seed_hosts, &task, revisit, follow)
                 .await?;
             if let Some(revisit) = revisit {
                 match fetched.status {
@@ -109,6 +122,7 @@ impl Crawler {
         seed_hosts: &HashSet<String>,
         task: &InFlight<'_>,
         revisit: Option<&Revisit>,
+        follow: Option<Follow<'_>>,
     ) -> Option<Fetched> {
         let host = url.host_str().unwrap_or_default();
         let limited = revisit.is_none_or(|revisit| revisit.new_page);
@@ -124,7 +138,7 @@ impl Crawler {
         // Checked before robots.txt too, so hosts past a limit cost no robots.txt request.
         if limited {
             let mut counts = self.counts.lock().unwrap();
-            if !self.within_limits(&counts, scope, host) {
+            if !self.within_limits(&counts, scope, host, follow) {
                 *counts.limited.entry(scope).or_default() += 1;
                 return None;
             }
@@ -137,7 +151,7 @@ impl Crawler {
             tracing::debug!(%url, "disallowed by robots.txt");
             return None;
         }
-        if limited && !self.count_fetch(scope, host) {
+        if limited && !self.count_fetch(scope, host, follow) {
             return None;
         }
         if let Err(reason) = access {
@@ -173,15 +187,21 @@ impl Crawler {
 
     /// Counts one fetch for `host` and its registrable domain; false, and only the URL counted
     /// as limited, if either is at its limit.
-    fn count_fetch(&self, scope: Scope, host: &str) -> bool {
+    fn count_fetch(&self, scope: Scope, host: &str, follow: Option<Follow<'_>>) -> bool {
         let mut counts = self.counts.lock().unwrap();
-        if !self.within_limits(&counts, scope, host) {
+        if !self.within_limits(&counts, scope, host, follow) {
             *counts.limited.entry(scope).or_default() += 1;
             return false;
         }
         let Counts {
-            status, domains, ..
+            status,
+            domains,
+            followed,
+            ..
         } = &mut *counts;
+        if follow.is_some_and(|follow| follow.domain == domain_key(host)) {
+            *followed.entry(domain_key(host)).or_default() += 1;
+        }
         let host_counts = scope_status(status, scope)
             .hosts
             .entry(host.to_owned())
@@ -191,7 +211,24 @@ impl Crawler {
         true
     }
 
-    fn within_limits(&self, counts: &Counts, scope: Scope, host: &str) -> bool {
+    /// Whether the links that only submissions lead to have used up `domain`'s budget; never for
+    /// a domain of a configured seed.
+    pub(super) fn over_volunteered_budget(&self, counts: &Counts, domain: &str) -> bool {
+        let fetched = counts.followed.get(domain).copied().unwrap_or(0);
+        !counts.seed_domains.contains(domain)
+            && self
+                .config
+                .max_pages_per_volunteered_domain
+                .is_some_and(|max| fetched >= max)
+    }
+
+    fn within_limits(
+        &self,
+        counts: &Counts,
+        scope: Scope,
+        host: &str,
+        follow: Option<Follow<'_>>,
+    ) -> bool {
         let status = match scope {
             Scope::Public => &counts.status.public,
             Scope::Private => &counts.status.private,
@@ -217,6 +254,11 @@ impl Crawler {
         let below = |count: u32, limit: Option<u32>| limit.is_none_or(|max| count < max);
         below(host_count, self.config.max_pages_per_host)
             && below(domain_count, self.config.max_pages_per_domain)
+            && !follow.is_some_and(|follow| {
+                !follow.submitted
+                    && follow.domain == domain_key(host)
+                    && self.over_volunteered_budget(counts, follow.domain)
+            })
     }
 
     /// Extracts and ingests a final response if it is an HTML page or a PDF.

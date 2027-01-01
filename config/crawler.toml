@@ -69,9 +69,12 @@ fetch_timeout_secs = 90
 # Limits
 
 # Fetches per host and per registrable domain, redirects, errors and refusals included,
-# robots.txt not. "unlimited" lifts the limit (make live-demo does).
-max_pages_per_host = 500
-max_pages_per_domain = 2000
+# robots.txt not. "unlimited" lifts the limit (make live-demo does for the first two).
+# The host limit only ends traps such as endless calendars.
+max_pages_per_host = 50000
+max_pages_per_domain = "unlimited"
+# Per domain, for pages that only a submitted page leads to.
+max_pages_per_volunteered_domain = 500
 # Link hops from a seed; 0 fetches only the seeds, "unlimited" follows links at any depth.
 max_depth = 5
 # Domain hops from the seeds' domains: a link to another registrable domain is one hop, a link

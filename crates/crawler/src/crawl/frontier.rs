@@ -18,10 +18,19 @@ pub(super) struct Frontier {
     /// The `useful` filter as of now; a link keeps the place it was queued at.
     pub(super) useful: Option<Arc<Bloom>>,
     pub(super) seen: Seen,
+    /// Canonical ids of waiting or running links that only a submitted page leads to, and of the
+    /// pages fetched as such. Finding one any other way takes it out (D0118).
+    followed: HashSet<String>,
+    pub(super) followed_done: HashSet<String>,
+    /// Pages held in `followed_done`; as many as the saved state keeps fetch times.
+    max_followed: usize,
     /// New links not queued because the frontier was full.
     pub(super) dropped_full: u64,
     /// Links of a busy host dropped beyond `max_parked`.
     pub(super) dropped_parked: u64,
+    /// How much of the two drop counts the crawl has logged.
+    pub(super) logged_full: u64,
+    pub(super) logged_parked: u64,
     /// Hosts with a fetch task that holds the host's turn, and their links waiting for it.
     busy: HashSet<String>,
     /// Each with its depth and whether it is a seed; seeds first, then by depth.
@@ -54,8 +63,13 @@ impl Frontier {
             max_queued,
             useful: None,
             seen: Seen::new(config.max_seen_links.get()),
+            followed: HashSet::new(),
+            followed_done: HashSet::new(),
+            max_followed: config.max_saved_fetched,
             dropped_full: 0,
             dropped_parked: 0,
+            logged_full: 0,
+            logged_parked: 0,
             busy: HashSet::new(),
             parked: HashMap::new(),
             parked_len: 0,
@@ -99,32 +113,98 @@ impl Frontier {
     /// A link of a new domain is dropped once `max_domains` are held, rather than left without a
     /// count, which would read as 0 hops; and a domain is held only once a link of it is queued.
     pub(super) fn push_hopped(&mut self, url: Url, depth: u32, domain: &str, hops: u32) {
+        self.unfollow(&url);
         self.push_reached(url, depth, domain, hops, false);
+    }
+
+    /// `push_hopped` for a link that a submitted page leads to; a link already known stays as it is.
+    pub(super) fn push_followed(&mut self, url: Url, depth: u32, domain: &str, hops: u32) {
+        let Ok(id) = common::canonical_page_id(url.as_str()) else {
+            return;
+        };
+        if !self.seen.contains(&id) && self.push_reached(url, depth, domain, hops, false) {
+            self.followed.insert(id);
+        }
+    }
+
+    /// `push_seed` for a submitted page, whose links are then followed ones.
+    pub(super) fn push_submitted(&mut self, url: Url, domain: &str) {
+        let Ok(id) = common::canonical_page_id(url.as_str()) else {
+            return;
+        };
+        if !self.seen.contains(&id) && self.push_reached(url, 0, domain, 0, true) {
+            self.followed.insert(id);
+        }
+    }
+
+    /// A link found without a submission: it loses the volunteered budget, and a page already
+    /// fetched under it is forgotten, so that it is read again and its links lose it too. Returns
+    /// whether it was such a page.
+    pub(super) fn unfollow(&mut self, url: &Url) -> bool {
+        if self.followed.is_empty() && self.followed_done.is_empty() {
+            return false;
+        }
+        let Ok(id) = common::canonical_page_id(url.as_str()) else {
+            return false;
+        };
+        self.followed.remove(&id);
+        let read = self.followed_done.remove(&id);
+        if read {
+            self.seen.remove(&id);
+        }
+        read
+    }
+
+    /// Remembers a page read as one only a submission leads to.
+    pub(super) fn remember_followed(&mut self, id: String) {
+        if self.followed_done.len() < self.max_followed {
+            self.followed_done.insert(id);
+        }
+    }
+
+    pub(super) fn is_followed(&self, url: &Url) -> bool {
+        common::canonical_page_id(url.as_str()).is_ok_and(|id| self.followed.contains(&id))
+    }
+
+    /// Ends the wait of a fetched link and returns whether it was still a followed one; a
+    /// followed page that was read (`page`) is remembered.
+    pub(super) fn finish_followed(&mut self, url: &Url, page: bool) -> bool {
+        let Ok(id) = common::canonical_page_id(url.as_str()) else {
+            return false;
+        };
+        let followed = self.followed.remove(&id);
+        if followed && page {
+            self.remember_followed(id);
+        }
+        followed
     }
 
     /// Queues a seed found during the crawl ahead of all waiting links, so a submitted page is fetched next.
     /// Of several seeds, the last one added goes first.
     pub(super) fn push_seed(&mut self, url: Url, domain: &str) {
+        self.unfollow(&url);
         self.push_reached(url, 0, domain, 0, true);
     }
 
-    fn push_reached(&mut self, url: Url, depth: u32, domain: &str, hops: u32, first: bool) {
+    /// Returns whether the link was queued or parked.
+    fn push_reached(&mut self, url: Url, depth: u32, domain: &str, hops: u32, first: bool) -> bool {
         if self.max_hops.is_none() {
             // Domain hops are not counted without a limit, so depth alone orders the links.
             let rank = self.rank(&url, 0, depth);
-            self.push_unseen(url, rank, first);
-            return;
+            return self.push_unseen(url, rank, first);
         }
         let known = self.hops.contains_key(domain);
         if !known && self.hops.len() >= self.max_domains {
             self.dropped_full += 1;
-            return;
+            return false;
         }
         let nearest = self.hops.get(domain).map_or(hops, |known| hops.min(*known));
         let rank = self.rank(&url, nearest, depth);
-        if self.push_unseen(url, rank, first) || known {
+        let queued = self.push_unseen(url, rank, first);
+        if queued || known {
             self.reach(domain, hops);
         }
+        queued
     }
 
     /// Queues a link without a domain hop count, for tests.
@@ -172,7 +252,12 @@ impl Frontier {
             self.hops.insert(domain.clone(), max);
         }
         let rank = self.rank(&url, self.hops_of(&domain), 0);
-        self.enqueue(url, rank, &id, false).then_some(new)
+        let queued = self.enqueue(url, rank, &id, false);
+        // A revisit of a page only a submission leads to is still one.
+        if queued && self.followed_done.contains(&id) {
+            self.followed.insert(id);
+        }
+        queued.then_some(new)
     }
 
     /// The next link to fetch, and whether its task holds the host's turn. A host whose
@@ -239,6 +324,7 @@ impl Frontier {
             };
             if let Ok(id) = common::canonical_page_id(evicted.as_str()) {
                 self.seen.remove(&id);
+                self.followed.remove(&id);
             }
             self.count_waiting(evicted.host_str().unwrap_or_default(), false);
         }

@@ -242,6 +242,7 @@ fn links(count: usize, base: &str) -> Vec<SavedLink> {
             url: format!("{base}/q{n}"),
             depth: 1,
             hops: 0,
+            followed: false,
         })
         .collect()
 }
@@ -338,6 +339,7 @@ fn full_state() -> SavedState {
             url: "http://a.test/x".into(),
             depth: 2,
             hops: 1,
+            followed: true,
         }],
         pending_seeds: vec![PendingSeed {
             bases: ["https://h.test/".into(), "http://h.test/".into()],
@@ -351,6 +353,8 @@ fn full_state() -> SavedState {
             ingested: 4,
         }],
         domains: vec![("a.test".into(), 5)],
+        followed: vec![("a.test".into(), 1)],
+        followed_pages: vec!["a.test/".into()],
         robots: vec![
             SavedRobots {
                 origin: "http://a.test".into(),

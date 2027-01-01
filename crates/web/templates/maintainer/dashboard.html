@@ -129,6 +129,21 @@
     {% endif %}
     <p class="refused muted">Refused by the address check: <span class="tag is-small">{{ crawl.public_refused.private }} private</span> <span class="tag is-small">{{ crawl.public_refused.not_allowed }} not allowed</span> <span class="tag is-small">{{ crawl.public_refused.denied }} denied</span></p>
     {% call fetch_errors(crawl.public_pace) %}{% endcall %}
+    <p class="dropped muted">Links dropped: <span class="tag is-small">{{ crawl.public_dropped.queue_full }} queue full</span> <span class="tag is-small">{{ crawl.public_dropped.host_share }} host's share full</span></p>
+    {% if !crawl.public_domains.is_empty() %}
+    <p class="seed-share muted"><strong>{{ crawl.seed_share }}%</strong> of fetches are on seed domains.</p>
+    <table class="table is-fullwidth is-narrow domain-table">
+      <thead><tr><th>Domain</th><th>Kind</th><th class="has-text-right">Fetched</th><th class="has-text-right">Ingested</th></tr></thead>
+      <tbody>
+        {% for row in crawl.public_domains %}
+        <tr><td class="domain-name">{{ row.domain }}</td><td>{{ row.origin }}</td><td class="has-text-right">{{ row.counts.fetched }}</td><td class="has-text-right">{{ row.counts.ingested }}</td></tr>
+        {% endfor %}
+        {% if crawl.public_domain_count > crawl.public_domains.len() %}
+        <tr><td colspan="4">and {{ crawl.public_domain_count - crawl.public_domains.len() }} more domain{{ (crawl.public_domain_count - crawl.public_domains.len())|pluralize }}</td></tr>
+        {% endif %}
+      </tbody>
+    </table>
+    {% endif %}
   </section>
 
   <section class="box dashboard-section dashboard-private">

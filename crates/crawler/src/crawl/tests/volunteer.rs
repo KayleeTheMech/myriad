@@ -2,8 +2,11 @@
 
 use std::path::{Path, PathBuf};
 
+use common::DomainOrigin;
+
 use super::*;
 use crate::crawl::check_volunteered_file;
+use crate::crawl::frontier::Frontier;
 
 /// An empty data directory of its own.
 fn data_dir(name: &str) -> PathBuf {
@@ -596,6 +599,156 @@ fn the_seeds_file_bound_does_not_overflow_for_a_huge_setting() {
     std::fs::write(dir.join("volunteered-seeds.txt"), "http://a.example/\n").unwrap();
     assert_eq!(check_volunteered_file(&config), Ok(()));
     let _ = std::fs::remove_dir_all(dir);
+}
+
+/// A site whose front page links to three others, and a crawler with a budget of two fetches
+/// for a volunteered domain.
+async fn budget_site(name: &str, host: &str) -> (Arc<Crawler>, String, Hits, PathBuf) {
+    let (index_url, _posts) = spawn_index().await;
+    let (site, hits) = spawn_site(vec![
+        (
+            "/",
+            html(r#"<a href="/p1">1</a><a href="/p2">2</a><a href="/p3">3</a>"#),
+        ),
+        ("/p1", html("one")),
+        ("/p2", html("two")),
+        ("/p3", html("three")),
+        ("/own", html("own")),
+    ])
+    .await;
+    let dir = data_dir(name);
+    let config = Config {
+        max_pages_per_volunteered_domain: Some(2),
+        ..volunteer_config(&dir)
+    };
+    let crawler = crawler_with(&index_url, config);
+    (crawler, public_base(host, site), hits, dir)
+}
+
+async fn until_hits(hits: &Hits, n: usize) {
+    for _ in 0..200 {
+        if paths(hits).len() >= n {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    // Time for a fetch that should not happen.
+    tokio::time::sleep(Duration::from_millis(200)).await;
+}
+
+#[tokio::test]
+async fn a_volunteered_domain_stops_at_its_budget_but_a_submitted_url_is_still_fetched() {
+    let (crawler, base, hits, dir) = budget_site("budget", "budget.test").await;
+    let crawl = tokio::spawn(Arc::clone(&crawler).crawl(Vec::new(), Scope::Public));
+    crawler.volunteer(&format!("{base}/")).unwrap();
+    until_hits(&hits, 3).await;
+    // The front page, one of its links, and robots.txt.
+    assert_eq!(paths(&hits).len(), 3, "{:?}", paths(&hits));
+    let domains = crawler.status().public.domains;
+    assert_eq!(domains["budget.test"].fetched, 2);
+    assert_eq!(domains["budget.test"].origin, DomainOrigin::Volunteered);
+    crawler.volunteer(&format!("{base}/own")).unwrap();
+    until_hits(&hits, 4).await;
+    assert!(paths(&hits).contains(&"/own".to_owned()));
+    assert_eq!(paths(&hits).len(), 4, "{:?}", paths(&hits));
+    // A link the budget refused before is fetched once it is submitted.
+    let refused = ["/p1", "/p2", "/p3"]
+        .into_iter()
+        .find(|path| !paths(&hits).contains(&(*path).to_owned()))
+        .unwrap();
+    crawler.volunteer(&format!("{base}{refused}")).unwrap();
+    until_hits(&hits, 5).await;
+    assert!(paths(&hits).contains(&refused.to_owned()));
+    crawl.abort();
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+#[tokio::test]
+async fn a_configured_seed_on_the_domain_lifts_the_volunteered_budget() {
+    let (crawler, base, hits, dir) = budget_site("configured", "configured.test").await;
+    crawler.volunteer(&format!("{base}/own")).unwrap();
+    let seeds = vec![url(&format!("{base}/"))];
+    let crawl = tokio::spawn(Arc::clone(&crawler).crawl(seeds, Scope::Public));
+    until_hits(&hits, 6).await;
+    assert_eq!(paths(&hits).len(), 6, "{:?}", paths(&hits));
+    let domain = crawler.status().public.domains["configured.test"];
+    assert_eq!(domain.origin, DomainOrigin::Seed);
+    crawl.abort();
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+#[tokio::test]
+async fn a_domain_a_configured_seed_links_to_loses_the_volunteered_budget() {
+    let (crawler, base, hits, dir) = budget_site("reached", "reached.test").await;
+    // The budget is used up before the configured seed's link to the submitted page is seen.
+    let front = format!("<a href=\"{base}/\">there</a>");
+    let (seed_site, _hits) = spawn_site(vec![("/", html(&front))]).await;
+    let seed = url(&format!("{}/", public_base("linking.test", seed_site)));
+    let crawl = tokio::spawn(Arc::clone(&crawler).crawl(Vec::new(), Scope::Public));
+    crawler.volunteer(&format!("{base}/")).unwrap();
+    until_hits(&hits, 3).await;
+    assert_eq!(paths(&hits).len(), 3, "{:?}", paths(&hits));
+    crawl.abort();
+    let second = tokio::spawn(Arc::clone(&crawler).crawl(vec![seed], Scope::Public));
+    // The front page is read again, and the links refused before are fetched.
+    until_hits(&hits, 7).await;
+    for path in ["/p1", "/p2", "/p3"] {
+        assert!(
+            paths(&hits).contains(&path.to_owned()),
+            "{:?}",
+            paths(&hits)
+        );
+    }
+    second.abort();
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+#[tokio::test]
+async fn submitting_a_page_of_a_linked_site_does_not_limit_it() {
+    let (crawler, base, hits, dir) = budget_site("linked", "linked.test").await;
+    let front = format!("<a href=\"{base}/\">there</a>");
+    let (seed_site, _hits) = spawn_site(vec![("/", html(&front))]).await;
+    let seed = url(&format!("{}/", public_base("linker.test", seed_site)));
+    crawler.volunteer(&format!("{base}/own")).unwrap();
+    let crawl = tokio::spawn(Arc::clone(&crawler).crawl(vec![seed], Scope::Public));
+    // robots.txt, the submitted page, the linked front page and its three links.
+    until_hits(&hits, 6).await;
+    assert_eq!(paths(&hits).len(), 6, "{:?}", paths(&hits));
+    crawl.abort();
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+#[test]
+fn a_followed_page_keeps_its_budget_on_revisit_until_found_otherwise() {
+    let mut frontier = Frontier::new(&Config::default(), 1);
+    let page = url("http://a.test/x");
+    frontier.push_submitted(page.clone(), "a.test");
+    frontier.next(|_| false).unwrap();
+    assert!(frontier.finish_followed(&page, true));
+    frontier.push_revisit(page.clone()).unwrap();
+    assert!(frontier.is_followed(&page));
+    frontier.next(|_| false).unwrap();
+    frontier.finish_followed(&page, false);
+    assert!(frontier.unfollow(&page), "read again once found otherwise");
+    assert!(!frontier.is_followed(&page));
+}
+
+#[tokio::test]
+async fn links_dropped_for_a_full_frontier_are_counted_in_status() {
+    let (index_url, _posts) = spawn_index().await;
+    let (site, _hits) = spawn_site(vec![(
+        "/",
+        html(r#"<a href="/p1">1</a><a href="/p2">2</a><a href="/p3">3</a>"#),
+    )])
+    .await;
+    let config = Config {
+        max_queued_links: NonZeroUsize::MIN,
+        ..test_config()
+    };
+    let crawler = crawler_with(&index_url, config);
+    let seed = url(&format!("{}/", public_base("full.test", site)));
+    Arc::clone(&crawler).crawl(vec![seed], Scope::Public).await;
+    assert_eq!(crawler.status().public.dropped.queue_full, 2);
 }
 
 #[tokio::test]

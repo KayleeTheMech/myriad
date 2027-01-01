@@ -8,7 +8,7 @@ use common::crawl::{VolunteeredCounts, VolunteeredSeed};
 use url::Url;
 
 use super::counts::unix_now;
-use super::urls::crawlable;
+use super::urls::{crawlable, domain_key};
 use super::{Crawler, MAX_URL_BYTES};
 use crate::net::Scope;
 
@@ -90,10 +90,7 @@ impl Crawler {
                 && self.check_volunteered(line).is_ok_and(|url| {
                     let new = volunteers.urls.insert(url.to_string(), added).is_none();
                     if new {
-                        self.volunteered_hosts
-                            .write()
-                            .unwrap()
-                            .extend(url.host_str().map(str::to_owned));
+                        self.note_volunteered(&url);
                         seeds.push(url);
                     }
                     new
@@ -151,15 +148,36 @@ impl Crawler {
         self.keep(&url, now);
         volunteers.urls.insert(url.to_string(), Some(now));
         drop(volunteers);
-        self.volunteered_hosts
-            .write()
-            .unwrap()
-            .extend(url.host_str().map(str::to_owned));
+        self.note_volunteered(&url);
         // No host at info level: the name is what a site owner wants kept private.
         tracing::info!("seed volunteered");
         self.found.lock().unwrap().push(url);
         self.found_any.notify_one();
         Ok(())
+    }
+
+    /// Lifts a volunteered seed's host over the allow ranges and marks its domain as volunteered.
+    fn note_volunteered(&self, url: &Url) {
+        let Some(host) = url.host_str() else {
+            return;
+        };
+        self.volunteered_hosts
+            .write()
+            .unwrap()
+            .insert(host.to_owned());
+        self.volunteered_domains
+            .write()
+            .unwrap()
+            .insert(domain_key(host));
+    }
+
+    /// Whether `url` is a volunteered seed itself.
+    pub(super) fn is_volunteered(&self, url: &Url) -> bool {
+        self.volunteers
+            .lock()
+            .unwrap()
+            .urls
+            .contains_key(url.as_str())
     }
 
     /// The volunteered seeds, newest first; those saved without a time come last.
@@ -223,6 +241,8 @@ impl Crawler {
                     .filter_map(|url| Url::parse(url).ok())
                     .filter_map(|url| url.host_str().map(str::to_owned)),
             );
+            *self.volunteered_domains.write().unwrap() =
+                hosts.iter().map(|host| domain_key(host)).collect();
             // A host no longer lifted is dropped from the running crawl's frontier.
             if let Some(host) = Url::parse(&key)
                 .ok()

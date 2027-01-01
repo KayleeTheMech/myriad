@@ -12,6 +12,7 @@ use common::limits::read_bounded;
 use common::shares::{CrawlOffer, CrawlShare, MAX_SHARE_BYTES, ROUND_SECS, site_of_host};
 
 use super::Crawler;
+use super::urls::domain_key;
 use crate::net::Scope;
 
 /// The engine is the node's own service on the same network.
@@ -96,6 +97,12 @@ impl Crawler {
         let new = self.usable_seeds(new, Scope::Public);
         held.elsewhere = Arc::new(share.elsewhere.into_iter().collect());
         drop(held);
+        // A seed assigned by the split is an operator's seed, so no volunteered budget applies.
+        self.counts
+            .lock()
+            .unwrap()
+            .seed_domains
+            .extend(new.iter().filter_map(|url| url.host_str()).map(domain_key));
         self.found.lock().unwrap().extend(new);
         self.found_any.notify_one();
     }

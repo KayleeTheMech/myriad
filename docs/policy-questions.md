@@ -373,6 +373,11 @@ Sources are EU DisinfoLab as read on 2026-10-26 (D0014 lists the pages) unless n
   crawl's scope (allow hosts) is added to it only on approval.
 - **Sources say:** nothing specific.
 - **Interacts with:** PQ17 (the scan, dropped for demos), PQ14 (what the public pages show).
+- **Decided 2027-01-01** (the maintainer, D0118): volunteering a page widens the crawl and never limits it; the
+  volunteered budget does not apply to pages reachable from the configured seeds.
+- **Open since then:** removing a volunteered seed stops its host until a restart, also if configured seeds lead there.
+  The budget covers only links that stay on the submitted domain, so a submitted site that spreads over two domains,
+  or a submitted URL that redirects to another domain, has only the host limit there.
 
 ## PQ23 Whether one Shinigami Eyes hit on a site's bare domain labels the whole site
 

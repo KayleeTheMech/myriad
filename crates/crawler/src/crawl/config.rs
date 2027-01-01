@@ -25,6 +25,9 @@ pub struct Config {
     pub max_pages_per_host: Option<u32>,
     /// The same count over the hosts of one `domain_id`.
     pub max_pages_per_domain: Option<u32>,
+    /// The same count for a domain the public crawl has volunteered seeds on and no configured
+    /// one; a volunteered URL itself is fetched beyond it. `None` (`unlimited`) is no limit.
+    pub max_pages_per_volunteered_domain: Option<u32>,
     /// Link hops from a seed; `None` (`unlimited`) follows links at any depth.
     pub max_depth: Option<u32>,
     /// Domain hops from a seed's domain, a hop being a link to another registrable domain (links
@@ -117,10 +120,11 @@ impl Default for Config {
             // The plan's rate for live Wikipedia hosts.
             host_interval: Duration::from_secs(1),
             max_crawl_delay: Duration::from_secs(60),
-            // Real-web bounds: above the README's culling sample of 100 pages per domain, four
-            // hosts' worth per domain against wildcard-DNS traps, and five hops from a seed.
-            max_pages_per_host: Some(500),
-            max_pages_per_domain: Some(2_000),
+            // Real-web bounds: the host limit only ends traps such as endless calendars, a domain
+            // is crawled in depth unless it was volunteered, and five hops from a seed.
+            max_pages_per_host: Some(50_000),
+            max_pages_per_domain: None,
+            max_pages_per_volunteered_domain: Some(500),
             max_depth: Some(5),
             max_site_hops: None,
             max_hosts: NonZeroUsize::new(100_000).expect("not zero"),

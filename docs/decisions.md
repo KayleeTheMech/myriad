@@ -1531,6 +1531,19 @@ evening 2026-10-30 (lane logs, cited as `log-lane-…`). WO is the work order "#
 - **Status:** provisional (2026-12-31, plan accepted by the maintainer). Open: PQ44.
 - **Source:** the maintainer's request of 2026-12-31.
 
+### D0118 No per-domain page limit; volunteered domains have a budget of their own
+
+- **Decision:** `MYRIAD_MAX_PAGES_PER_DOMAIN` is `unlimited` by default and `MYRIAD_MAX_PAGES_PER_HOST` 50,000, against
+  traps. Volunteering only widens the crawl: `MYRIAD_MAX_PAGES_PER_VOLUNTEERED_DOMAIN` (500) counts, per domain, the
+  submitted pages and the links followed from them on that domain. A link found any other way is never limited by it;
+  a page already fetched under it is then read again, so its links are not limited either. `/status` and the dashboard
+  show pages per domain with its origin, and the links the frontier dropped.
+- **Why:** at 40C3 the limits kept being raised for useful sites. One submitted page made a whole large domain a seed
+  domain. A site spread over many hosts (`itch.io`) is no longer bounded by any page limit.
+- **Binds:** `crates/crawler/src/crawl/config.rs`, `page.rs::within_limits`, `config/crawler.toml`. Amends D0009.
+- **Status:** provisional (2027-01-01, plan of the maintainer).
+- **Source:** the post-congress follow-ups, tasks 7, 20 and 22.
+
 ## Superseded
 
 One line each: old id, what it said, what replaced it.

@@ -14,8 +14,8 @@ use common::config::{Vars, without_credentials};
 use crate::crawl::Config;
 use crate::net::{self, Cidr, Ranges};
 
-/// The value of `MYRIAD_MAX_DEPTH`, `MYRIAD_MAX_SITE_HOPS`, `MYRIAD_MAX_PAGES_PER_HOST` and
-/// `MYRIAD_MAX_PAGES_PER_DOMAIN` that lifts the limit; the frontier and host limits still bound the crawl.
+/// The value of `MYRIAD_MAX_DEPTH`, `MYRIAD_MAX_SITE_HOPS` and the `MYRIAD_MAX_PAGES_PER_*` limits
+/// that lifts the limit; the frontier and host limits still bound the crawl.
 const UNLIMITED: &str = "unlimited";
 
 /// Largest `MYRIAD_SCAN_RATE`.
@@ -244,6 +244,10 @@ pub(crate) fn config(var: impl Fn(&str) -> Option<String>) -> Result<Config, Str
         max_crawl_delay,
         max_pages_per_host: pages("MYRIAD_MAX_PAGES_PER_HOST", defaults.max_pages_per_host)?,
         max_pages_per_domain: pages("MYRIAD_MAX_PAGES_PER_DOMAIN", defaults.max_pages_per_domain)?,
+        max_pages_per_volunteered_domain: pages(
+            "MYRIAD_MAX_PAGES_PER_VOLUNTEERED_DOMAIN",
+            defaults.max_pages_per_volunteered_domain,
+        )?,
         // 0 keeps its meaning, seeds only, so no number stands for no limit.
         max_depth: limit(
             "MYRIAD_MAX_DEPTH",

@@ -21,8 +21,9 @@ fn unset_and_empty_variables_keep_the_defaults() {
         assert_eq!(config.host_interval, Duration::from_secs(1));
         assert_eq!(config.max_crawl_delay, Duration::from_secs(60));
         // An unconfigured crawler is bounded for the real web.
-        assert_eq!(config.max_pages_per_host, Some(500));
-        assert_eq!(config.max_pages_per_domain, Some(2_000));
+        assert_eq!(config.max_pages_per_host, Some(50_000));
+        assert_eq!(config.max_pages_per_domain, None);
+        assert_eq!(config.max_pages_per_volunteered_domain, Some(500));
         assert_eq!(config.max_depth, Some(5));
         assert_eq!(config.max_site_hops, None);
         assert_eq!(config.max_hosts.get(), 100_000);
@@ -48,6 +49,7 @@ fn every_variable_is_read() {
         ("MYRIAD_MAX_CRAWL_DELAY_SECS", "0"),
         ("MYRIAD_MAX_PAGES_PER_HOST", "200"),
         ("MYRIAD_MAX_PAGES_PER_DOMAIN", "500"),
+        ("MYRIAD_MAX_PAGES_PER_VOLUNTEERED_DOMAIN", "21"),
         ("MYRIAD_MAX_DEPTH", "0"),
         ("MYRIAD_MAX_SITE_HOPS", "2"),
         ("MYRIAD_MAX_HOSTS", "11"),
@@ -80,6 +82,7 @@ fn every_variable_is_read() {
     assert_eq!(config.max_crawl_delay, Duration::ZERO);
     assert_eq!(config.max_pages_per_host, Some(200));
     assert_eq!(config.max_pages_per_domain, Some(500));
+    assert_eq!(config.max_pages_per_volunteered_domain, Some(21));
     assert_eq!(config.max_depth, Some(0));
     assert_eq!(config.max_site_hops, Some(2));
     assert_eq!(config.max_hosts.get(), 11);
@@ -134,7 +137,7 @@ fn unlimited_lifts_the_depth_and_page_limits_and_zero_depth_stays_seeds_only() {
         (from_file.max_depth, from_file.max_pages_per_domain),
         (None, None)
     );
-    assert_eq!(from_file.max_pages_per_host, Some(500));
+    assert_eq!(from_file.max_pages_per_host, Some(50_000));
 }
 
 #[test]

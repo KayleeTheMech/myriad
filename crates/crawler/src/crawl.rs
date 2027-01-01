@@ -36,7 +36,9 @@ use tokio::sync::{Notify, Semaphore};
 use url::Url;
 
 use common::bloom::Bloom;
-use common::{CrawlStatus, FetchErrors, ScanStatus};
+use common::{
+    CrawlStatus, DomainCounts, DomainOrigin, FetchErrors, STATUS_DOMAINS, ScanStatus, ScopeStatus,
+};
 
 use self::activity::Activity;
 use self::blocks::Slop;
@@ -114,6 +116,8 @@ pub struct Crawler {
     /// over the allow ranges for them.
     volunteers: Mutex<Volunteers>,
     volunteered_hosts: Arc<RwLock<HashSet<String>>>,
+    /// The registrable domains of those hosts, which `/status` shows as volunteered.
+    volunteered_domains: RwLock<HashSet<String>>,
     /// Hosts whose last volunteered seed was removed, for the public crawl to drop from its
     /// frontier; woken through `found_any`.
     stopped_hosts: Mutex<Vec<String>>,
@@ -179,6 +183,7 @@ impl Crawler {
             found_any: Notify::new(),
             volunteers: Mutex::default(),
             volunteered_hosts,
+            volunteered_domains: RwLock::default(),
             stopped_hosts: Mutex::default(),
             share: Mutex::default(),
             pdf_slot: config.crawl_pdf.then(|| Arc::new(Semaphore::new(1))),
@@ -221,6 +226,7 @@ impl Crawler {
                 scope_status.pages_per_minute = counts.per_minute(scope, now);
             }
         }
+        self.sum_domains(&mut status.public);
         status.events = events;
         status.public.refused = self.public_refused.get();
         status.private.refused = self.private_refused.get();
@@ -232,6 +238,36 @@ impl Crawler {
             .as_deref()
             .and_then(common::disk::free_bytes);
         status
+    }
+
+    /// Fills the public status' domain counts from its hosts. The fetch workers share the counts
+    /// lock, so it is not held while the hosts are walked.
+    fn sum_domains(&self, public: &mut ScopeStatus) {
+        let seeds = self.counts.lock().unwrap().seed_domains.clone();
+        let volunteered = self.volunteered_domains.read().unwrap().clone();
+        let mut domains: HashMap<String, DomainCounts> = HashMap::new();
+        for (host, host_counts) in &public.hosts {
+            let sum = domains.entry(self::urls::domain_key(host)).or_default();
+            sum.fetched = sum.fetched.saturating_add(host_counts.fetched);
+            sum.ingested = sum.ingested.saturating_add(host_counts.ingested);
+        }
+        public.domain_count = u32::try_from(domains.len()).unwrap_or(u32::MAX);
+        let mut domains: Vec<(String, DomainCounts)> = domains.into_iter().collect();
+        for (domain, sum) in &mut domains {
+            sum.origin = if seeds.contains(domain) {
+                DomainOrigin::Seed
+            } else if volunteered.contains(domain) {
+                DomainOrigin::Volunteered
+            } else {
+                DomainOrigin::Outside
+            };
+            if sum.origin != DomainOrigin::Outside {
+                public.seed_fetched += u64::from(sum.fetched);
+            }
+        }
+        domains.sort_by(|a, b| b.1.fetched.cmp(&a.1.fetched).then_with(|| a.0.cmp(&b.0)));
+        domains.truncate(STATUS_DOMAINS);
+        public.domains = domains.into_iter().collect();
     }
 
     /// Counts one fetch error of `scope` under the reason `counter` picks.

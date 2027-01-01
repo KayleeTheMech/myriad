@@ -1,4 +1,4 @@
-use std::collections::{HashMap, VecDeque};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::time::{Duration, Instant};
 
 use url::Url;
@@ -17,6 +17,11 @@ pub(super) const RECENT_TITLE_CHARS: usize = 200;
 pub(super) struct Counts {
     pub(super) status: CrawlStatus,
     pub(super) domains: HashMap<(Scope, String), u32>,
+    /// Domains of the public crawl's configured seeds.
+    pub(super) seed_domains: HashSet<String>,
+    /// Fetches per domain of submitted pages and of links only they lead to, which the
+    /// volunteered budget counts.
+    pub(super) followed: HashMap<String, u32>,
     /// Links waiting in each crawl's frontier by host, as last published; kept apart from
     /// `status`, whose hosts are bounded by `MYRIAD_MAX_HOSTS` fetched ones.
     pub(super) queued: HashMap<(Scope, String), u32>,
