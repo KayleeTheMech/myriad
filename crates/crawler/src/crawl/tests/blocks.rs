@@ -103,16 +103,16 @@ async fn spawn_engine_gated(
 /// The index as the crawler sees it: canonical ids of the public pages it holds, every delete
 /// request, the slop counts it keeps and every `PUT /slop-counts` body.
 #[derive(Default)]
-struct LiveIndex {
-    public: BTreeSet<String>,
+pub(super) struct LiveIndex {
+    pub(super) public: BTreeSet<String>,
     private: BTreeSet<String>,
-    deletes: Vec<DeleteRequest>,
+    pub(super) deletes: Vec<DeleteRequest>,
     counts: BTreeMap<String, SlopCount>,
     puts: Vec<BTreeMap<String, SlopCount>>,
     /// `GET /slop-counts` answered.
     gets: usize,
     /// Answer 503 to deletes and slop counts.
-    down: bool,
+    pub(super) down: bool,
     /// Answer 503 to `PUT /slop-counts` once this many were taken.
     puts_until: Option<usize>,
     /// Holds each public ingest after storing the page: notifies `.0`, answers once `.1` is
@@ -120,10 +120,10 @@ struct LiveIndex {
     hold: Option<(Arc<Notify>, Arc<Notify>)>,
 }
 
-type Live = Arc<Mutex<LiveIndex>>;
+pub(super) type Live = Arc<Mutex<LiveIndex>>;
 
 /// An index stand-in on 127.0.0.1:0 that applies ingests and deletes like the real one.
-async fn spawn_live_index() -> (String, Live) {
+pub(super) async fn spawn_live_index() -> (String, Live) {
     let live = Live::default();
     let id = |doc: &IngestDocument| common::canonical_page_id(&doc.url).unwrap();
     let router = Router::new()
@@ -205,7 +205,7 @@ fn shares(live: &LiveIndex) -> HashMap<String, f64> {
 }
 
 /// Waits up to 10 s for the sync task to bring the index to `done`.
-async fn until(live: &Live, done: impl Fn(&LiveIndex) -> bool) {
+pub(super) async fn until(live: &Live, done: impl Fn(&LiveIndex) -> bool) {
     for _ in 0..200 {
         if done(&live.lock().unwrap()) {
             return;

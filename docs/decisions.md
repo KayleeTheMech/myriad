@@ -157,7 +157,8 @@ evening 2026-10-30 (lane logs, cited as `log-lane-…`). WO is the work order "#
   subset of `en,de,fr,other`; pages outside it are not ingested, their links still followed.
 - **Why:** the README's "independent crawling based on user configuration, preferences, biases".
 - **Binds:** `crates/crawler/src/settings.rs`, `crawl/`. Open: hosts without a domain id (D0026).
-- **Status:** decided (the maintainer, 2026-10-25).
+- **Status:** decided (the maintainer, 2026-10-25). Provisional (2027-01-01): every crawler start has the public index
+  delete the pages of `MYRIAD_DENY_DOMAINS`; the private index and pages outside `MYRIAD_ALLOW_DOMAINS` stay.
 - **Source:** ADR 0011 choice 9, plan 2.2.
 
 ### D0027 Bandwidth fairness and frontier memory

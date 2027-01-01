@@ -1,6 +1,6 @@
 //! Block filters from the engine (D0052, D0053): checked before a page is fetched
-//! and again before it is ingested, public scope only; purges from the index on a new release;
-//! and the per-host slop counts behind the index's adjacency penalty (D0043).
+//! and again before it is ingested, public scope only; purges from the index on a new release
+//! and of denied domains (D0026); and the per-host slop counts behind the index's adjacency penalty (D0043).
 
 use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 use std::hash::{BuildHasher, RandomState};
@@ -565,6 +565,22 @@ impl Crawler {
     pub(super) fn slop_held(&self) -> (usize, usize) {
         let slop = self.slop.lock().unwrap();
         (slop.pages.len(), slop.recent.len())
+    }
+
+    /// Has the public index delete the pages of the denied domains it took before they were denied.
+    /// Queued for `sync_index`, which sends them until the index takes them.
+    pub fn purge_denied_domains(&self) {
+        let denied = &self.config.deny_domains;
+        if denied.is_empty() {
+            return;
+        }
+        let mut slop = self.slop.lock().unwrap();
+        slop.delete_domains.extend(denied.iter().cloned());
+        tracing::info!(
+            domains = denied.len(),
+            "deleting denied domains from the public index"
+        );
+        self.sync.notify_one();
     }
 
     /// Sends pending deletes and due slop counts to the index, debounced, for ever.

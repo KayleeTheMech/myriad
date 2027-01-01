@@ -128,7 +128,8 @@ accept_unverified_tls = false
 
 # Domain ids fetched in both crawls; unset allows every domain.
 # allow_domains = ["example.org"]
-# Domain ids never fetched; wins over allow_domains.
+# Domain ids never fetched; wins over allow_domains. Denying a domain deletes its public pages
+# from the index at the next crawler start, and that is final.
 # deny_domains = ["example.com"]
 # Languages ingested, of en, de, fr, other; unset ingests every language.
 # languages = ["en", "de"]

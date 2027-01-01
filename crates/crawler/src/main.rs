@@ -38,6 +38,9 @@ async fn main() -> std::io::Result<()> {
     // Supervised like the crawls: a follower that ends or panics stops the process, so the
     // restart policy brings the crawler back instead of leaving it deaf to block filters.
     let mut background = JoinSet::new();
+    // Also without block filters, as the denied domains' pages are deleted through it.
+    crawler.purge_denied_domains();
+    background.spawn(Arc::clone(&crawler).sync_index());
     if let Some(filters) = startup.filters {
         // Before the crawls, so releases the engine already holds apply from the first request,
         // also when the engine starts later than the crawler.
@@ -47,7 +50,6 @@ async fn main() -> std::io::Result<()> {
             background.spawn(Arc::clone(&crawler).follow_share(filters.url.clone()));
         }
         background.spawn(Arc::clone(&crawler).follow_engine(filters));
-        background.spawn(Arc::clone(&crawler).sync_index());
     }
     if crawler.scans(Scope::Public) {
         background.spawn(Arc::clone(&crawler).scan());

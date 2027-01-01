@@ -752,6 +752,10 @@ the make command line (`make live-demo … MYRIAD_MAX_DEPTH=3`):
 keeps its meaning, so `max_depth = 0` still fetches only the seeds. The node keeps serving searches while it
 crawls.
 
+**Denied domains.** Denying a domain (`MYRIAD_DENY_DOMAINS`, key `deny_domains`) deletes its public pages, subdomains
+included, from the index at the next crawler start, and that is final: check each entry before the restart. Only a new
+crawl or a backup brings the pages back. The private index keeps its pages.
+
 **"You are leaving" links.** A link whose path names a redirect page (such as `dereferrer`, `redirect`, `out`, `away` or
 `linkfilter`) and whose `url`, `u`, `q`, `to` or `target` parameter holds a whole http(s) address is followed to that
 address; the page in between is neither fetched nor indexed. A redirect link that hides its target behind a token is

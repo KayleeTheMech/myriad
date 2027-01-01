@@ -1,11 +1,70 @@
 //! Crawl preferences (D0026).
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use common::HostCounts;
 
+use super::blocks::{spawn_live_index, until};
 use super::*;
 use crate::extract::tests::{DE, EN, FR};
+
+fn ids(ids: &[&str]) -> BTreeSet<String> {
+    ids.iter().map(|id| (*id).to_owned()).collect()
+}
+
+#[tokio::test]
+async fn pages_of_denied_domains_are_deleted_from_the_index() {
+    let (index_url, live) = spawn_live_index().await;
+    live.lock().unwrap().public = ids(&[
+        "denied.test/",
+        "docs.denied.test/api",
+        "kept.test/",
+        "notdenied.test/",
+    ]);
+    let config = Config {
+        deny_domains: domains(&["denied.test"]),
+        ..test_config()
+    };
+    let crawler = crawler_with(&index_url, config);
+    crawler.purge_denied_domains();
+    tokio::spawn(Arc::clone(&crawler).sync_index());
+    until(&live, |live| !live.deletes.is_empty()).await;
+    assert_eq!(
+        live.lock().unwrap().public,
+        ids(&["kept.test/", "notdenied.test/"])
+    );
+}
+
+#[tokio::test]
+async fn the_delete_of_a_denied_domain_waits_for_an_index_that_is_down() {
+    let (index_url, live) = spawn_live_index().await;
+    {
+        let mut live = live.lock().unwrap();
+        live.public = ids(&["denied.test/"]);
+        live.down = true;
+    }
+    let config = Config {
+        deny_domains: domains(&["denied.test"]),
+        ..test_config()
+    };
+    let crawler = crawler_with(&index_url, config);
+    crawler.purge_denied_domains();
+    assert!(!crawler.flush().await);
+    assert_eq!(live.lock().unwrap().public, ids(&["denied.test/"]));
+
+    live.lock().unwrap().down = false;
+    assert!(crawler.flush().await);
+    assert_eq!(live.lock().unwrap().public, ids(&[]));
+}
+
+#[tokio::test]
+async fn an_empty_deny_list_deletes_nothing() {
+    let (index_url, live) = spawn_live_index().await;
+    let crawler = crawler(&index_url);
+    crawler.purge_denied_domains();
+    assert!(crawler.flush().await);
+    assert!(live.lock().unwrap().deletes.is_empty());
+}
 
 #[tokio::test]
 async fn hosts_without_a_domain_id_are_listed_by_their_name() {
