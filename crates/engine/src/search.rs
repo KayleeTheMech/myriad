@@ -50,6 +50,9 @@ pub struct SearchParams {
     /// The logged-in user, as the web names them (D0078): their own filters badge and are
     /// choosable in this search only.
     user: Option<String>,
+    /// The web's second request for a search it has shown the local results of; it is logged
+    /// apart, so that each search counts once.
+    follow_up: Option<String>,
 }
 
 pub async fn search(
@@ -164,14 +167,23 @@ pub async fn search(
         local_index,
     ));
     // Logs record that a search happened, never its text (D0006).
-    tracing::info!(
-        local = local_count,
-        peers_answered = answers.len(),
-        results = merged.results.len(),
-        page,
-        ms = started.elapsed().as_millis() as u64,
-        "search"
-    );
+    macro_rules! log {
+        ($message:literal) => {
+            tracing::info!(
+                local = local_count,
+                peers_answered = answers.len(),
+                results = merged.results.len(),
+                page,
+                ms = started.elapsed().as_millis() as u64,
+                $message
+            )
+        };
+    }
+    if params.follow_up.is_some() {
+        log!("follow-up of a shown search");
+    } else {
+        log!("search");
+    }
     peers::sample(&engine, &params.q, &answers);
     engine
         .pages

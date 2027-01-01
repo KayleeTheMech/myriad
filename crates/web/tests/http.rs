@@ -121,7 +121,10 @@ async fn only_the_results_page_loads_the_tagging_script_and_the_binary_serves_it
     let (web, _) = recording_engine(vec![]).await;
     let script = r#"<script type="module" src="/static/js/tagging.js"></script>"#;
     assert!(get_body(&web, "/search?q=x").await.contains(script));
-    assert!(!get_body(&web, "/").await.contains("<script"));
+    // The start page loads the search script alone, so that a first search shows local results.
+    let start = get_body(&web, "/").await;
+    assert!(!start.contains("tagging.js"), "{start}");
+    assert!(start.contains(r#"<script type="module" src="/static/js/search.js"></script>"#));
 
     let response = reqwest::get(format!("{web}/static/js/tagging.js"))
         .await

@@ -487,8 +487,10 @@ async function queue() {
 }
 
 async function showQueue() {
+  const groups = await queue();
+  // Cleared after the wait: of two overlapping calls the later one redraws alone.
   toasts.replaceChildren();
-  for (const group of await queue()) {
+  for (const group of groups) {
     for (const tag of group.tags.filter((queued) => queued.send_at == null)) {
       const result = resultFor(tag.id);
       const form = result?.querySelector(`form[action="/tag"] input[name="filter"][value="${CSS.escape(tag.filter)}"]`)?.form;
@@ -600,6 +602,11 @@ sendButton.addEventListener('click', sendQueue);
 if (batchMode()) {
   showQueue().catch(() => {});
 }
+document.addEventListener('results-swapped', () => {
+  if (batchMode()) {
+    showQueue().catch(() => {});
+  }
+});
 document.addEventListener('submit', onSubmit);
 document.addEventListener('keydown', closeMenusOnEscape);
 document.addEventListener('click', closeMenusOnClick);

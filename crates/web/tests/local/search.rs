@@ -524,3 +524,47 @@ async fn searches_are_limited_per_client_address_and_the_display_is_not_counted(
         assert_eq!(response.status(), 200, "{path}");
     }
 }
+
+#[tokio::test]
+async fn a_search_from_the_script_shows_local_results_and_marks_the_full_page_as_a_follow_up() {
+    let (web, engine) = start().await;
+    let last = || engine.searches.lock().unwrap().last().cloned().unwrap();
+
+    let page = fetch(format!("{web}/search?q=story&first=local")).await;
+    assert!(last().contains("local_only=true"), "{}", last());
+    assert!(!last().contains("follow_up"), "{}", last());
+    assert!(page.contains("data-search-waiting"), "{page}");
+    // The visitor's own choice stays in the form and in every link and return path.
+    assert!(!page.contains("local_only=true"), "{page}");
+    // Only the return path of a vote says that the page still waits.
+    let forms = post_forms(&page);
+    let form = forms_to(&forms, "/tag")[0];
+    let back = form.hidden("back");
+    assert!(back.ends_with("&first=local"), "{back}");
+    assert_eq!(page.matches("first=local").count(), forms.len(), "{page}");
+    assert!(!page.contains("peer-node"), "{page}");
+    // A vote meanwhile reads the local results again, without waiting or counting a search.
+    let response = by_script(&web, "/tag", &form.fields(Some(("action", "belongs")))).await;
+    assert!(response.status().is_success());
+    assert!(last().contains("local_only=true"), "{}", last());
+    assert!(last().contains("follow_up=true"), "{}", last());
+
+    let page = fetch(format!("{web}/search?q=story&first=peers")).await;
+    assert!(last().contains("follow_up=true"), "{}", last());
+    assert!(!last().contains("local_only=true"), "{}", last());
+    assert!(!page.contains("data-search-waiting"), "{page}");
+
+    // Nothing to show ahead of the peers, or not a first page: the page is the ordinary one.
+    for query in [
+        "q=story&first=local&local_only=on",
+        "q=story&first=local&page=2",
+    ] {
+        let page = fetch(format!("{web}/search?{query}")).await;
+        assert!(!page.contains("data-search-waiting"), "{query}: {page}");
+    }
+    let request = browser()
+        .get(format!("{web}/search?q=story&first=local"))
+        .header("Sec-Fetch-Site", "cross-site");
+    let page = text(request.send().await.unwrap()).await;
+    assert!(!page.contains("data-search-waiting"), "{page}");
+}

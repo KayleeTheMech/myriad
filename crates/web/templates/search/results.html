@@ -2,7 +2,8 @@
 
 {% block title %}{{ query }} - Collective of Myriads{% endblock %}
 
-{% block scripts %}<script type="module" src="/static/js/tagging.js"></script>{% endblock %}
+{% block scripts %}<script type="module" src="/static/js/tagging.js"></script>
+  <script type="module" src="/static/js/search.js"></script>{% endblock %}
 
 {% block stats %}{% include "partials/stats.html" %}{% endblock %}
 
@@ -11,6 +12,11 @@
 {% block content %}
 {#- For static/js/tagging.js: the key it may sign with and the token of a batch Send. #}
 <div class="is-hidden" data-tagging{% if let Some(key) = issuer_key %} data-issuer-key="{{ key }}"{% endif %} data-submit-token="{{ submit_token }}"></div>
+{% if waiting %}
+  <p class="muted search-waiting" role="status" data-search-waiting>Asking peers and plugins…</p>
+{% endif %}
+{#- Everything static/js/search.js swaps for the full page's. #}
+<div data-search-results>
 {% if let Some(summary) = peers_summary %}
   <p class="muted peers-hidden">{{ summary }}</p>
 {% else if !peers_shown.is_empty() || !peers_more.is_empty() %}
@@ -53,7 +59,7 @@
 {% if let Some(message) = error %}
   <p class="notification is-danger error">{{ message }}</p>
 {% else if results.is_empty() %}
-  <p>No results</p>
+  {% if !waiting %}<p>No results</p>{% endif %}
 {% else %}
   {% if or_fallback %}
   <p class="notification is-warning notice">No page has all words; showing pages with any of them.</p>
@@ -81,4 +87,5 @@
     {% endfor %}
   </section>
 {% endif %}
+</div>
 {% endblock %}

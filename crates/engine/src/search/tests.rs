@@ -413,6 +413,9 @@ async fn federation_query_appears_in_no_log_output() {
 
     let response = node.search(&format!("q={SENTINEL}&low_trust=on")).await;
     assert_eq!(response.peers.len(), 4);
+    // The web's second request for the same search is logged apart, so it is not counted twice.
+    node.search(&format!("q={SENTINEL}&follow_up=true")).await;
+    assert!(capture.text().contains("follow-up of a shown search"));
     // Refused requests at the federation endpoint: stale, replayed.
     let key = random_key();
     let nonce = signing::nonce();

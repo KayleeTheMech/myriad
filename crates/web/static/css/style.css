@@ -325,6 +325,15 @@ form.inline .buttons {
   border-top: 2px solid var(--bulma-border);
 }
 
+/* Stays in view, so a visitor who has scrolled sees that peer results arrived. */
+.search-waiting {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  padding-block: 0.25rem;
+  background: var(--bulma-body-background-color);
+}
+
 .peers {
   margin-top: 1.75rem;
   margin-bottom: 1.25rem;

@@ -1,5 +1,7 @@
 {% extends "base.html" %}
 
+{% block scripts %}<script type="module" src="/static/js/search.js"></script>{% endblock %}
+
 {% block stats %}{% include "partials/stats.html" %}{% endblock %}
 
 {% block ranking %}{% include "search/ranking.html" %}{% endblock %}

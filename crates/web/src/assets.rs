@@ -20,6 +20,8 @@ pub(crate) const FAVICON_SVG: &str = include_str!("../static/favicon.svg");
 /// Escape or a click outside. It has no automated test, since the project runs no JavaScript
 /// engine (no Node.js); the server side it calls is tested, and every form works without it.
 pub(crate) const TAGGING_JS: &str = include_str!("../static/js/tagging.js");
+/// Local results first, then the full page swapped in. No automated test either.
+pub(crate) const SEARCH_JS: &str = include_str!("../static/js/search.js");
 /// The search form's "Ranking": leaves choices that change nothing out of the URL.
 pub(crate) const RANKING_JS: &str = include_str!("../static/js/ranking.js");
 /// The browser's tagger key (D0076): made, stored, backed up and used to sign submitted tags. No

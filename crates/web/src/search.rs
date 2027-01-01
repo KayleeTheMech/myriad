@@ -44,6 +44,9 @@ pub(crate) struct SearchParams {
     tagged_action: Option<String>,
     /// The result page, from 1; anything else is page 1.
     page: Option<String>,
+    /// Set by `static/js/search.js`: `local` asks for the local results alone, `peers` for the
+    /// full page that follows them.
+    first: Option<String>,
 }
 
 impl SearchParams {
@@ -80,6 +83,8 @@ struct ResultsPage {
     next_path: Option<String>,
     /// Pages only low-trust peers returned, in their own section.
     low_trust_results: Vec<SearchResult>,
+    /// The page holds local results alone, and `static/js/search.js` fetches the full one.
+    waiting: bool,
     or_fallback: bool,
     /// "Did you mean": the engine's corrected query and the results page of it, which keeps this
     /// search's other parameters.
@@ -386,24 +391,39 @@ pub(crate) async fn search(
             submitted,
             defaults.map(|d| d.low_trust),
         );
+        // Only a first page that would ask peers has anything to show ahead of them.
+        let follow_up = !cross_site && params.first.as_deref() == Some("peers");
+        let waiting = params.first.as_deref() == Some("local")
+            && local_only != Some(true)
+            && params.page().unwrap_or(1) == 1;
         let searched = query_engine(
             &state,
             &params.q,
-            local_only,
+            if waiting { Some(true) } else { local_only },
             low_trust,
             &roles,
             params.page(),
+            follow_up,
         )
         .await;
-        (defaults.is_some(), local_only, low_trust, searched)
+        (defaults.is_some(), local_only, low_trust, waiting, searched)
     };
-    let ((defaults_known, local_only, low_trust, searched), stats, own, issuer_key) = tokio::join!(
+    let ((defaults_known, local_only, low_trust, waiting, searched), stats, own, issuer_key) = tokio::join!(
         searched,
         state.stats(),
         own_tags(&state, &visitor),
         issuer_key(&state),
     );
-    let (status, response, error) = answer_of(searched);
+    let (mut status, mut response, mut error) = answer_of(searched);
+    // A refused search would be refused again: there is nothing to wait for.
+    let waiting = waiting && !status.is_client_error();
+    if waiting {
+        // A failed local search is not the answer yet; the full page decides.
+        if status == StatusCode::BAD_GATEWAY {
+            (status, error) = (StatusCode::OK, None);
+        }
+        response.peers.clear();
+    }
     // The page the engine served (a page past the end may come back as the last one).
     let page_number = response
         .page
@@ -449,7 +469,7 @@ pub(crate) async fn search(
     let mut page = render(
         status,
         &ResultsPage {
-            back: with_page(base, Some(page_number)),
+            back: marked(with_page(base, Some(page_number)), waiting),
             page_number,
             prev_path,
             next_path,
@@ -461,6 +481,7 @@ pub(crate) async fn search(
             defaults_known,
             results: response.results,
             low_trust_results: response.low_trust,
+            waiting,
             or_fallback: response.or_fallback,
             peers_shown,
             peers_more,
@@ -519,13 +540,24 @@ pub(crate) async fn result_fragment(
         switch(param("local_only").as_deref(), false, None)
     };
     let low_trust = switch(param("low_trust").as_deref(), false, None);
+    // A vote on a page still waiting for its peers reads the local results it shows, without
+    // waiting for them and without counting a search.
+    let waiting = param("first").as_deref() == Some("local");
     let roles = roles_of(page.query_pairs());
     // The result page `back` names: a vote on page 2 reloads page 2.
     let result_page = param("page")
         .and_then(|page| page.parse::<u32>().ok())
         .filter(|page| *page >= 1);
     let (searched, filters, own) = tokio::join!(
-        query_engine(state, &query, local_only, low_trust, &roles, result_page),
+        query_engine(
+            state,
+            &query,
+            if waiting { Some(true) } else { local_only },
+            low_trust,
+            &roles,
+            result_page,
+            waiting,
+        ),
         state.filters(),
         own_tags(state, visitor),
     );
@@ -543,9 +575,12 @@ pub(crate) async fn result_fragment(
         &ResultFragment {
             result,
             filters: filters.unwrap_or_default(),
-            back: with_page(
-                results_path(&query, local_only, low_trust, &roles),
-                result_page,
+            back: marked(
+                with_page(
+                    results_path(&query, local_only, low_trust, &roles),
+                    result_page,
+                ),
+                waiting,
             ),
             tag_token: state.csrf.token(visitor, "tag"),
             allowlist_token: state.csrf.token(visitor, "allowlist"),
@@ -601,6 +636,14 @@ fn with_page(mut path: String, page: Option<u32>) -> String {
     path
 }
 
+/// `back` of a page still waiting for its peers, for `result_fragment`.
+fn marked(mut back: String, waiting: bool) -> String {
+    if waiting {
+        back.push_str("&first=local");
+    }
+    back
+}
+
 /// The notice above the results when this node's own index gave no answer.
 fn local_index_notice(outcome: PeerOutcome) -> &'static str {
     match outcome {
@@ -631,9 +674,13 @@ pub(crate) async fn query_engine(
     low_trust: Option<bool>,
     roles: &[Role],
     page: Option<u32>,
+    follow_up: bool,
 ) -> Result<SearchResponse, Searched> {
     let mut url = state.engine_url("search");
     url.query_pairs_mut().append_pair("q", query);
+    if follow_up {
+        url.query_pairs_mut().append_pair("follow_up", "true");
+    }
     append_switches(&mut url, local_only, low_trust);
     append_roles(&mut url, roles);
     if let Some(page) = page {
@@ -783,8 +830,16 @@ mod tests {
         tokio::spawn(async move { axum::serve(failing, router).await.unwrap() });
 
         for engine in [unreachable, failing_url] {
-            let Err(Searched::Failed(err)) =
-                query_engine(&state(&engine), SENTINEL, Some(false), None, &[], None).await
+            let Err(Searched::Failed(err)) = query_engine(
+                &state(&engine),
+                SENTINEL,
+                Some(false),
+                None,
+                &[],
+                None,
+                false,
+            )
+            .await
             else {
                 panic!("not a failed request");
             };

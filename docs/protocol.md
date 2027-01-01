@@ -507,7 +507,7 @@ over either is 429. `/submit` has its own proof-of-work limits (below). Routes f
 
 | Route | Method | Who | Guard | Reveals or does |
 |---|---|---|---|---|
-| `/`, `/search` | GET | anyone | a search started from another site runs local only | results; each peer's URL, trust and outcome for this query for logged-in users, the maintainer or `MYRIAD_PEERS_SHOWN_TO=everyone`, else "N peers, M answering" (`web/src/search.rs`, `templates/search/results.html`; section 4.8); stats strip (pages, peers by trust, filters, community nodes, eligible voters, from the engine's `/stats`) |
+| `/`, `/search` | GET | anyone | a search started from another site runs local only; `first=local` (added by `static/js/search.js`) asks the engine for local results alone, `first=peers` for the full page, which the engine gets as `follow_up=true` and logs apart from searches | results; each peer's URL, trust and outcome for this query for logged-in users, the maintainer or `MYRIAD_PEERS_SHOWN_TO=everyone`, else "N peers, M answering" (`web/src/search.rs`, `templates/search/results.html`; section 4.8); stats strip (pages, peers by trust, filters, community nodes, eligible voters, from the engine's `/stats`) |
 | `/tag`, `/allowlist` | POST | anyone | CSRF token (form or `X-CSRF-Token`), write limit | a local override and a queued tag for the caller; the allowlist is node-wide (PQ16) |
 | `/tags`, `/tags/queue`, `/tags/consent` | GET | the caller | visitor cookie or session | the caller's own queue and consent |
 | `/tags/submit` | POST | the caller | CSRF | sends the caller's queue to a maintainer (1.13) |

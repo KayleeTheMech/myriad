@@ -1544,6 +1544,17 @@ evening 2026-10-30 (lane logs, cited as `log-lane-…`). WO is the work order "#
 - **Status:** provisional (2027-01-01, plan of the maintainer).
 - **Source:** the post-congress follow-ups, tasks 7, 20 and 22.
 
+### D0119 The results page shows local results first and swaps in the peers'
+
+- **Decision:** With the script, a search from the form shows the local results, then fetches the full page and replaces
+  the results with it, merged and re-ranked. A visitor who has scrolled, clicked or typed in them gets a button instead.
+  Without the script one page waits for the peers. Both requests count against the search limit per address; the engine
+  logs the second as a follow-up, not as a search.
+- **Why:** at 40C3 a search took about 2 s, most of it waiting for plugins.
+- **Binds:** `crates/web/static/js/search.js`, `web/src/search.rs`, `engine/src/search.rs`.
+- **Status:** provisional (2027-01-01, plan of the maintainer).
+- **Source:** the post-congress follow-ups, task 9.
+
 ## Superseded
 
 One line each: old id, what it said, what replaced it.
