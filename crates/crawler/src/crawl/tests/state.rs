@@ -97,7 +97,9 @@ async fn stopped_mid_crawl(name: &str) -> Stopped {
     let run = tokio::spawn(Arc::clone(&first).crawl(seeds, Scope::Public));
     until("the saved queue and fetch times", || {
         let saved = first.saved(Scope::Public);
-        saved.queue.len() == 4 && saved.fetched.len() == 3
+        // The held page's fetch is counted before it is asked for, so the saved counts must show it too.
+        let counted: u32 = saved.domains.iter().map(|(_, fetches)| fetches).sum();
+        saved.queue.len() == 4 && saved.fetched.len() == 3 && counted == 4
     })
     .await;
     run.abort();

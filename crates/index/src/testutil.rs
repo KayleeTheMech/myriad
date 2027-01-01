@@ -285,7 +285,9 @@ pub(crate) fn release(filter: &str, version: u64, ids: &[&str]) -> Bloom {
         expires_at: u64::MAX,
         n: 100,
         fp_one_in: LABEL_FP_ONE_IN,
-        seed: String::new(),
+        // One seed per version, as a new release has its own, and not random, so that a test filter never holds
+        // by chance what it was not given.
+        seed: format!("{version:0>42}A"),
         bloom_sha256: String::new(),
         levels: Vec::new(),
     };

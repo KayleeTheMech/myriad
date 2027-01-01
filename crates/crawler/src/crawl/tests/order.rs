@@ -67,7 +67,8 @@ fn a_useful_domain_goes_first_among_links_of_one_distance() {
         expires_at: u64::MAX,
         n: 100,
         fp_one_in: 1_000_000,
-        seed: String::new(),
+        // Fixed, so that the filter never holds by chance what it was not given.
+        seed: "BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc".to_owned(),
         bloom_sha256: String::new(),
         levels: Vec::new(),
     };

@@ -1,14 +1,17 @@
 //! The seed scan (D0030) against servers on loopback.
 
-use std::net::TcpListener as StdListener;
+use tokio::net::TcpSocket;
 
 use super::*;
 use crate::crawl::scan::{Found, seed_url};
 
-/// A port on 127.0.0.1 nothing listens on.
-fn closed_port() -> u16 {
-    let listener = StdListener::bind("127.0.0.1:0").unwrap();
-    listener.local_addr().unwrap().port()
+/// A port on 127.0.0.1 nothing listens on, and the socket that keeps it so: while it is held, no other test's
+/// server is given the port.
+fn closed_port() -> (TcpSocket, u16) {
+    let socket = TcpSocket::new_v4().unwrap();
+    socket.bind("127.0.0.1:0".parse().unwrap()).unwrap();
+    let port = socket.local_addr().unwrap().port();
+    (socket, port)
 }
 
 fn scan_config(scan: &str, ports: Vec<u16>) -> Config {
@@ -31,7 +34,7 @@ async fn an_open_port_in_the_scan_ranges_is_found_and_crawled_and_a_closed_one_i
     let (site, hits) = spawn_site(vec![("/", html("found by the scan"))]).await;
     test_seam::probe_on_loopback("100.64.7.0/26");
     test_seam::add_host_at("scanned.test", "100.64.7.7".parse().unwrap());
-    let closed = closed_port();
+    let (_held, closed) = closed_port();
     let crawler = crawler_with(
         &index_url,
         scan_config("100.64.7.7/32", vec![site.port(), closed]),
@@ -69,7 +72,8 @@ async fn an_open_port_in_the_scan_ranges_is_found_and_crawled_and_a_closed_one_i
 async fn the_scan_keeps_its_rate_within_ten_percent_and_finds_a_host_once() {
     let (index_url, _) = spawn_index().await;
     test_seam::probe_on_loopback("100.64.8.0/26");
-    let mut config = scan_config("100.64.8.0/26", vec![closed_port()]);
+    let (_held, closed) = closed_port();
+    let mut config = scan_config("100.64.8.0/26", vec![closed]);
     config.scan_rate = NonZeroU32::new(20).unwrap();
     let crawler = crawler_with(&index_url, config);
     let mut found = Found::default();

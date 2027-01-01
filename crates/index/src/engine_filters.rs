@@ -184,7 +184,8 @@ mod tests {
             expires_at: u64::MAX,
             n: 100,
             fp_one_in: BLOCK_FP_ONE_IN,
-            seed: String::new(),
+            // Fixed, so that the filter never holds by chance what it was not given.
+            seed: "BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc".to_owned(),
             bloom_sha256: String::new(),
             levels: Vec::new(),
         };
@@ -374,7 +375,8 @@ mod tests {
         };
         until(async || {
             let filters = stats().await.filters;
-            filters.len() == 2 && filters.iter().all(|l| l.applied)
+            // The page counts can follow `applied`, once the index reader sees the rebuilt pages.
+            filters.len() == 2 && filters.iter().all(|l| l.applied && l.pages > 0)
         })
         .await;
         let mut filters = stats().await.filters;

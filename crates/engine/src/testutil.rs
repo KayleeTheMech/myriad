@@ -316,6 +316,9 @@ pub struct Served {
     pub bloom: Vec<u8>,
 }
 
+/// A fixed Bloom seed (32 bytes of 7): under a random one, a small filter now and then holds an id it was never given.
+const SEED: &str = "BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc";
+
 /// A release of `filter` holding `ids`, signed by `key`, sized for at least ten entries.
 pub fn release(
     key: &SigningKey,
@@ -332,7 +335,7 @@ pub fn release(
         expires_at,
         n: ids.len().max(10) as u64,
         fp_one_in: fp_one_in(tier),
-        seed: String::new(),
+        seed: SEED.to_owned(),
         bloom_sha256: String::new(),
         levels: Vec::new(),
     };

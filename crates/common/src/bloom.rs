@@ -469,7 +469,10 @@ pub(crate) mod tests {
         assert!(bloom.level_count() >= 2, "26,000 known ids at 1/1000");
         assert!(listed.iter().all(|id| bloom.contains(id)));
         assert!(!known[..26_000].iter().any(|id| bloom.contains(id)));
-        let single = build(template(Tier::Block, 1_250), &listed, 0).unwrap();
+        // The cascade's own seed, so that the two differ by the further levels only, on every run.
+        let mut manifest_of_single = template(Tier::Block, 1_250);
+        manifest_of_single.seed = URL_SAFE_NO_PAD.encode([9; 32]);
+        let single = build(manifest_of_single, &listed, 0).unwrap();
         let trials = 1_000_000u64;
         let unknown_hits = false_positives(&bloom, trials);
         let single_hits = false_positives(&single, trials);

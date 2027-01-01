@@ -29,7 +29,8 @@ fn release(filter: &str, tier: Tier, version: u64, ids: &[String]) -> Bloom {
         expires_at: u64::MAX,
         n: 100,
         fp_one_in: fp_one_in(tier),
-        seed: String::new(),
+        // Fixed, so that a test filter never holds by chance what it was not given.
+        seed: "BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc".to_owned(),
         bloom_sha256: String::new(),
         levels: Vec::new(),
     };
@@ -323,7 +324,8 @@ async fn a_cascade_release_clears_the_known_pages_a_single_filter_would_block() 
     ];
     // A high rate (one in 2) makes level 1 hit a known page now and then: take a seed where it
     // does.
-    let build = |known: &[String]| {
+    // The seeds are numbered rather than random, so that every run takes the same one.
+    let build = |number: u32, known: &[String]| {
         let manifest = ReleaseManifest {
             filter: "slop".into(),
             tier: Tier::Block,
@@ -331,14 +333,14 @@ async fn a_cascade_release_clears_the_known_pages_a_single_filter_would_block() 
             expires_at: u64::MAX,
             n: 10,
             fp_one_in: 2,
-            seed: String::new(),
+            seed: format!("{number:0>42}A"),
             bloom_sha256: String::new(),
             levels: Vec::new(),
         };
         bloom::build_cascade(manifest, &listed, known, 0).unwrap()
     };
     let cascade = (0..500)
-        .map(|_| build(&known))
+        .map(|number| build(number, &known))
         .find(|filter| filter.level_count() > 1)
         .expect("a seed whose level 1 holds a known page");
     let level_1_only = Bloom::new(
