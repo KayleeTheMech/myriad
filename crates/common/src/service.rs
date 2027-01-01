@@ -9,9 +9,10 @@ use crate::{limits, panics};
 /// Logs to stderr; level from `RUST_LOG`, `info` if unset. Panics are logged with their location
 /// only, since a panic message can quote a URL or a query.
 pub fn init_tracing() {
+    let asked = std::env::var("RUST_LOG").unwrap_or_default();
     let filter = EnvFilter::try_from_default_env().unwrap_or_else(|_| "info".into());
     tracing_subscriber::fmt()
-        .with_env_filter(without_client_addresses(filter))
+        .with_env_filter(without_client_addresses(quiet_pdf_parser(filter, &asked)))
         .init();
     panics::install_hook();
 }
@@ -77,6 +78,15 @@ pub async fn first_to_end(mut tasks: tokio::task::JoinSet<()>) -> std::io::Error
     };
     tracing::error!("{what}, exiting");
     std::io::Error::other(what)
+}
+
+/// The PDF parser warns about every odd font, thousands of times per file, so only its errors are logged unless
+/// `RUST_LOG` (`asked`) names it.
+fn quiet_pdf_parser(filter: EnvFilter, asked: &str) -> EnvFilter {
+    if asked.contains("pdf_extract") {
+        return filter;
+    }
+    filter.add_directive("pdf_extract=error".parse().expect("valid directive"))
 }
 
 /// `axum::serve` logs every client's address at TRACE; addresses never reach logs (D0011),

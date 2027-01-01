@@ -1566,6 +1566,16 @@ evening 2026-10-30 (lane logs, cited as `log-lane-…`). WO is the work order "#
 - **Status:** decided (the maintainer, 2027-01-01).
 - **Source:** the post-congress follow-ups, wave 3b.
 
+### D0121 Variants of a page are one search result
+
+- **Decision:** Results whose ids differ only in a trailing slash or in the `set-locale` parameter are merged into one,
+  the best ranked local one first. A disfavor on any variant weighs the result, and a blocked or more labelled variant
+  is the one shown. Page ids keep both (D0001).
+- **Why:** the congress queries showed the same page several times; new ids would re-key every published filter.
+- **Binds:** `crates/engine/src/peers/merge.rs::same_page_key`.
+- **Status:** provisional (2027-01-01).
+- **Source:** the post-congress follow-ups, task 14.
+
 ## Superseded
 
 One line each: old id, what it said, what replaced it.

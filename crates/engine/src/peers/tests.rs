@@ -177,6 +177,67 @@ fn scored(merged: &[(f64, SearchResult)]) -> Vec<(&str, f64, &str)> {
         .collect()
 }
 
+#[tokio::test]
+async fn variants_of_a_page_by_trailing_slash_or_locale_are_one_result() {
+    let at = |url: &str| SearchResult {
+        url: url.into(),
+        ..page("a.test", 1)
+    };
+    let local = vec![
+        at("http://a.test/about?set-locale=de_DE"),
+        at("http://a.test/about"),
+        at("http://a.test/about/?set-locale=en_US"),
+        at("http://a.test/about?page=2&set-locale=en_US"),
+    ];
+    let answers = [answer(0, vec![hit(at("http://a.test/about/"), 1)])];
+    let node = merging_node(&[]).await;
+    let (merged, _) = merge(
+        &node.engine,
+        "about",
+        local,
+        &answers,
+        SHOWN_RESULTS,
+        0,
+        None,
+        vec![],
+    );
+    let urls: Vec<&str> = merged.iter().map(|(_, r)| r.url.as_str()).collect();
+    assert_eq!(
+        urls,
+        [
+            "http://a.test/about?set-locale=de_DE",
+            "http://a.test/about?page=2&set-locale=en_US"
+        ]
+    );
+}
+
+#[tokio::test]
+async fn a_blocked_variant_of_a_page_is_the_one_shown() {
+    let at = |url: &str, blocked: bool| SearchResult {
+        url: url.into(),
+        blocked,
+        ..page("a.test", 1)
+    };
+    let local = vec![
+        at("http://a.test/about", false),
+        at("http://a.test/about/", true),
+    ];
+    let node = merging_node(&[]).await;
+    let (merged, _) = merge(
+        &node.engine,
+        "about",
+        local,
+        &[],
+        SHOWN_RESULTS,
+        0,
+        None,
+        vec![],
+    );
+    assert_eq!(merged.len(), 1);
+    assert_eq!(merged[0].1.url, "http://a.test/about/");
+    assert!(merged[0].1.blocked);
+}
+
 #[test]
 fn match_class_is_exact_title_then_all_words_then_the_rest() {
     use super::merge::match_class;

@@ -56,6 +56,7 @@ pub use index::{
     DeleteRequest, IngestDocument, Language, MAX_ANCHOR_CHARS, MAX_OUT_LINKS, OutLink, PageRecord,
     SlopCount,
 };
+pub use panics::catch_expected;
 pub use peers::{FiltersSummary, NodeInfo, PeerOutcome, PeerReport, PeerState, Trust};
 pub use releases::{
     FILTER_EVENTS, FilterEvent, FilterEventKind, FilterLevel, FilterSet, LocalOverride, OwnFilter,

@@ -323,7 +323,7 @@ the file, the file beats the default; `config/<service>.toml` lists every settin
 | filters | `MYRIAD_FILTERS`, `MYRIAD_FILTERS_META` (seed the store), `MYRIAD_VOTES_PER_ISSUER` (1), `MYRIAD_VERDICT_MIN_VOTES` (3), `MYRIAD_EVIDENCE_ENGINE_URL`, `MYRIAD_EVIDENCE_CRAWLER_URL`, `MYRIAD_ROOT`, `MYRIAD_REVOCATIONS_URL` |
 | engine | `MYRIAD_LOCAL_ONLY`, `MYRIAD_QUERY_LOW_TRUST`: the switches' defaults. Compose and the Makefile set neither, so both are off. The web reads them from the engine's `GET /defaults` (D0012) |
 | index | `MYRIAD_DATA_DIR`, `MYRIAD_SNIPPET_MAX_CHARS` |
-| all | `MYRIAD_BIND` (listen address), `RUST_LOG` (default `info`) |
+| all | `MYRIAD_BIND` (listen address), `RUST_LOG` (default `info`; the PDF parser's warnings show only if it names `pdf_extract`) |
 
 Invalid values stop the service at startup with the variable's name. The decisions (`docs/decisions.md`) give each variable's meaning and
 default (0009 for the crawler limits, 0011 for federation).

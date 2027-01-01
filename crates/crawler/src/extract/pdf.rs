@@ -3,7 +3,6 @@
 //! a skip, and the walk stops at its deadline.
 
 use std::io::{self, Read};
-use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::time::Instant;
 
 use flate2::read::ZlibDecoder;
@@ -12,7 +11,7 @@ use pdf_extract::{
 };
 use url::Url;
 
-use common::{MAX_OUT_LINKS, OutLink};
+use common::{MAX_OUT_LINKS, OutLink, catch_expected};
 
 use super::{Directives, Page, collapse, detect_language};
 
@@ -42,18 +41,18 @@ pub fn extract_pdf(
         return Err("a stream inflates past the limit");
     }
     // The parsers index and unwrap on malformed input; a panic skips the document.
-    let (raw, document) = catch_unwind(AssertUnwindSafe(|| read(bytes, deadline)))
-        .map_err(|_| "the parser panicked")??;
+    let (raw, document) =
+        catch_expected(|| read(bytes, deadline)).map_err(|_| "the parser panicked")??;
     let text = collapse(&raw);
     if text.is_empty() {
         return Err("no text layer");
     }
-    let title = catch_unwind(AssertUnwindSafe(|| metadata_title(&document)))
+    let title = catch_expected(|| metadata_title(&document))
         .ok()
         .flatten()
         .or_else(|| first_line(&raw))
         .unwrap_or_default();
-    let links = catch_unwind(AssertUnwindSafe(|| links(&document))).unwrap_or_default();
+    let links = catch_expected(|| links(&document)).unwrap_or_default();
     let mut directives = Directives::default();
     for value in x_robots_tag {
         directives.apply_header(value);

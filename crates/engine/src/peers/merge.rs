@@ -98,18 +98,41 @@ pub fn merge_deep(
         .iter()
         .filter(|result| result.slop_host)
         .filter_map(|result| page_id(&result.url).ok())
+        .map(|page| same_page_key(&page))
         .collect();
-    let factor = |page: &str| match net(page) {
-        favor if favor > 1.0 && slop.contains(page) => 1.0,
-        factor => factor,
-    };
+    // The variants of a page share one factor, so a filter holding one of them weighs the merged result.
+    let pages = local
+        .iter()
+        .filter_map(|result| page_id(&result.url).ok())
+        .chain(
+            answers
+                .iter()
+                .flat_map(|answer| &answer.hits)
+                .map(|hit| format!("page:{}", hit.id)),
+        );
+    let mut factors: HashMap<String, f64> = HashMap::new();
+    for page in pages {
+        let key = same_page_key(&page);
+        let factor = match net(&page) {
+            favor if favor > 1.0 && slop.contains(&key) => 1.0,
+            factor => factor,
+        };
+        factors
+            .entry(key)
+            .and_modify(|held| *held = shared_factor(*held, factor))
+            .or_insert(factor);
+    }
+    let factor = |page: &str| factors.get(&same_page_key(page)).copied().unwrap_or(1.0);
     // The note stays only on a result whose favor was cancelled.
     let local_factors: Vec<f64> = local
         .iter_mut()
         .map(|result| {
             let page = page_id(&result.url).ok();
             result.slop_host &= page.as_deref().is_some_and(|page| net(page) > 1.0);
-            page.map_or(1.0, |page| factor(&page))
+            page.map_or(1.0, |page| {
+                result.labels = lookup.labels(&page);
+                factor(&page)
+            })
         })
         .collect();
     let remote = screened_sources(answers, &weights, &lookup, factor);
@@ -175,6 +198,7 @@ fn screened_sources(
                     }
                     let mut hit = hit.clone();
                     hit.result.blocked = blocked;
+                    hit.result.labels = lookup.labels(&page);
                     hit.result.slop_host = false;
                     Some((hit, factor(&page)))
                 })
@@ -224,13 +248,35 @@ struct Contribution {
     low: bool,
 }
 
-/// Each page by canonical id scores its best `w / (60 + rank)` over all sources, plus `bonus`
+/// The key under which results count as one page: the canonical id without a trailing slash and without the
+/// `set-locale` parameter, which only switches the interface language. The ids themselves keep both (D0121).
+pub(super) fn same_page_key(id: &str) -> String {
+    let (path, query) = id.split_once('?').unwrap_or((id, ""));
+    let mut key = path.trim_end_matches('/').to_owned();
+    let mut separator = '?';
+    for param in query.split('&') {
+        if !param.is_empty() && param.split('=').next() != Some("set-locale") {
+            key.push(separator);
+            key.push_str(param);
+            separator = '&';
+        }
+    }
+    key
+}
+
+/// The factor of two variants of a page: a disfavor on either holds, else the larger favor.
+fn shared_factor(a: f64, b: f64) -> f64 {
+    if a.min(b) < 1.0 { a.min(b) } else { a.max(b) }
+}
+
+/// Each page by `same_page_key` scores its best `w / (60 + rank)` over all sources, plus `bonus`
 /// times that per extra source, so pages several sources hold rise without crowding out pages
 /// only one holds (D0041). `w` carries the source's weight times the page's net factor.
 /// Sorted favored (net factor above 1, from any source) before not favored, then by the title
 /// match class of the query when `classes` holds it, then by score; ties keep local first, then
 /// configuration order. Title and snippet come from the local index if it holds the page, else
-/// from the peer with the highest weight.
+/// from the peer with the highest weight. Of differing variants, a blocked or more labelled one
+/// is shown, so that no mark is hidden.
 fn fuse(
     local_weight: f64,
     bonus: f64,
@@ -246,9 +292,12 @@ fn fuse(
         low_only: bool,
         favored: bool,
         result: SearchResult,
+        /// Canonical id of `result`.
+        id: String,
         /// `None` for the local index.
         source_weight: Option<f64>,
     }
+    let marks = |result: &SearchResult| (result.blocked, result.labels.len());
     let local_scores = local
         .into_iter()
         .zip(1u32..)
@@ -292,7 +341,7 @@ fn fuse(
         low,
     } in local_scores.chain(remote_scores)
     {
-        match by_id.entry(id) {
+        match by_id.entry(same_page_key(&id)) {
             Occupied(slot) => {
                 let entry = &mut entries[*slot.get()];
                 entry.best = entry.best.max(score);
@@ -302,11 +351,15 @@ fn fuse(
                     entry.last_source = source;
                 }
                 entry.low_only &= low;
-                if let (Some(current), Some(weight)) = (entry.source_weight, source_weight)
-                    && weight > current
-                {
+                let better = if entry.id == id {
+                    matches!((entry.source_weight, source_weight), (Some(held), Some(new)) if new > held)
+                } else {
+                    marks(&result) > marks(&entry.result)
+                };
+                if better {
                     entry.result = result;
-                    entry.source_weight = Some(weight);
+                    entry.id = id;
+                    entry.source_weight = source_weight;
                 }
             }
             Vacant(slot) => {
@@ -318,6 +371,7 @@ fn fuse(
                     low_only: low,
                     favored,
                     result,
+                    id,
                     source_weight,
                 });
             }
