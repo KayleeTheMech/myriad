@@ -1555,6 +1555,17 @@ evening 2026-10-30 (lane logs, cited as `log-lane-…`). WO is the work order "#
 - **Status:** provisional (2027-01-01, plan of the maintainer).
 - **Source:** the post-congress follow-ups, task 9.
 
+### D0120 Filter badges come from filters services only
+
+- **Decision:** The `shinigami-proxy`, which badged results from the Shinigami Eyes files without any filters service,
+  is removed. The `transphobic` and `trans-friendly` filters of the maintainer's Pi node get no Shinigami Eyes entries
+  until they are reconstructed once from a large enough index. `shinigami-labels`, which `make live-demo` runs, and the
+  testbed's use stay (D0063).
+- **Why:** the proxy was for 40C3 only.
+- **Binds:** `crates/testbed`, `docs/operator.md`.
+- **Status:** decided (the maintainer, 2027-01-01).
+- **Source:** the post-congress follow-ups, wave 3b.
+
 ## Superseded
 
 One line each: old id, what it said, what replaced it.

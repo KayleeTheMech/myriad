@@ -2008,10 +2008,6 @@ A running node never needs these; they are listed so every variable the code rea
 - `MYRIAD_SHINIGAMI_DIR` (the directory of Shinigami Eyes filter files; with none, the tool exits): the
   `shinigami-labels` tool, which also reads `MYRIAD_INDEX_URL`, `MYRIAD_FILTERS_MAINTAINER_URL`,
   `MYRIAD_MAINTAINER_TOKEN_FILE` and `MYRIAD_SHINIGAMI_INTERVAL_SECS`.
-- The `shinigami-proxy` tool (`cargo build -p testbed --bin shinigami-proxy`; no release or `make` target builds it)
-  stands in front of a web and badges every shown result the filters in `MYRIAD_SHINIGAMI_DIR` list, peers' and
-  plugins' results too, without adding to any filter. It listens on `MYRIAD_PROXY_BIND` (default `127.0.0.1:8081`)
-  and passes requests to `MYRIAD_WEB_URL` (default `http://127.0.0.1:8080`); the public TLS proxy points at it.
 - `MYRIAD_SEARCH_CORPUS` (default `target/search-corpus`): where the crawler's corpus test writes, and the index's
   `make search-quality` measurement reads, each language's `<lang>.jsonl`.
 - `MYRIAD_QUALITY_ANCHORS` and `MYRIAD_QUALITY_URL_WORDS` (set to anything: anchor text or URL words on),
