@@ -29,6 +29,8 @@ exceptions = [
     { allow = ["MPL-2.0"], crate = "cssparser" },
     { allow = ["MPL-2.0"], crate = "cssparser-macros" },
     { allow = ["MPL-2.0"], crate = "dtoa-short" },
+    # The example classifier's filter list matcher (D0117).
+    { allow = ["MPL-2.0"], crate = "adblock" },
 ]
 
 # The workspace crates themselves (GPL-3.0-only, publish = false) are not dependencies.

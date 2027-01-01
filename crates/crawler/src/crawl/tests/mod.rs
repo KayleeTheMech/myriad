@@ -3,6 +3,7 @@
 mod blocks;
 mod bounds;
 mod charset;
+mod classify;
 mod health;
 mod hops;
 mod host_seed;

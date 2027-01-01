@@ -336,6 +336,11 @@ impl Crawler {
             .get(USEFUL_FILTER)
             .filter(|filter| filter.tier == Tier::Label)
             .and_then(|filter| filter.bloom.clone());
+        *self.nofollow.write().unwrap() = polled
+            .filters()
+            .filter(|(name, _)| self.config.nofollow_filters.contains(name))
+            .map(|(_, bloom)| Arc::clone(bloom))
+            .collect();
         // A new release by the name this node holds it under, which differs from its manifest's
         // filter for a second host's filter of a name already subscribed.
         let new: Vec<(String, Arc<Bloom>)> = polled
@@ -384,6 +389,24 @@ impl Crawler {
             domain: None,
             filter,
         })
+    }
+
+    /// Whether a release of `MYRIAD_NOFOLLOW_FILTERS` holds the page or its domain.
+    pub(super) fn nofollow_listed(&self, url: &Url) -> bool {
+        let filters = self.nofollow.read().unwrap();
+        if filters.is_empty() {
+            return false;
+        }
+        let page = common::canonical_page_id(url.as_str()).map(|id| format!("page:{id}"));
+        let domain = url
+            .host_str()
+            .and_then(|host| common::domain_id(host).ok())
+            .map(|id| format!("domain:{id}"));
+        [page.ok(), domain]
+            .into_iter()
+            .flatten()
+            .filter(|id| !common::is_unlabelable(id))
+            .any(|id| filters.iter().any(|bloom| bloom.contains(&id)))
     }
 
     /// Whether a block release holds the page of the public crawl. A held page counts as

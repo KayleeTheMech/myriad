@@ -3,6 +3,7 @@
 use std::collections::HashSet;
 use std::net::IpAddr;
 use std::num::{NonZeroU32, NonZeroU64, NonZeroUsize};
+use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 use url::Url;
@@ -49,6 +50,10 @@ pub(crate) fn startup(var: impl Fn(&str) -> Option<String>) -> Result<Startup, S
     // The share comes from the node's engine.
     if !config.shared_seeds.is_empty() && filters.is_none() {
         return Err("MYRIAD_SHARED_SEEDS needs MYRIAD_ENGINE_URL".into());
+    }
+    // Without either, nothing names a page of these filters.
+    if !config.nofollow_filters.is_empty() && config.classifier.is_none() && filters.is_none() {
+        return Err("MYRIAD_NOFOLLOW_FILTERS needs MYRIAD_CLASSIFIER or MYRIAD_ENGINE_URL".into());
     }
     let (seeds, host_seeds) = seed_entries("MYRIAD_SEEDS", var("MYRIAD_SEEDS"), true)?;
     let (private_seeds, _) =
@@ -197,7 +202,31 @@ pub(crate) fn config(var: impl Fn(&str) -> Option<String>) -> Result<Config, Str
     // A time limit gives a deadline, so it must fit the clock; no fixed maximum.
     let seconds = |name: &str, default: Duration| v.seconds(name, default.as_secs(), 1);
     let count = |name: &str, default: NonZeroUsize| v.number(name, default);
+    let classifier = var("MYRIAD_CLASSIFIER").map(|path| PathBuf::from(path.trim()));
+    if let Some(path) = &classifier
+        && !path.is_file()
+    {
+        return Err(format!("MYRIAD_CLASSIFIER: {}: not a file", path.display()));
+    }
+    let label_sink = match (
+        var("MYRIAD_FILTERS_MAINTAINER_URL"),
+        var("MYRIAD_CLASSIFIER_TOKEN_FILE"),
+    ) {
+        (None, None) => None,
+        (Some(url), Some(token)) => Some((
+            url.trim().trim_end_matches('/').to_owned(),
+            PathBuf::from(token.trim()),
+        )),
+        _ => {
+            return Err(
+                "MYRIAD_FILTERS_MAINTAINER_URL and MYRIAD_CLASSIFIER_TOKEN_FILE go together".into(),
+            );
+        }
+    };
     Ok(Config {
+        classifier,
+        label_sink,
+        nofollow_filters: entries(var("MYRIAD_NOFOLLOW_FILTERS")),
         scan_ports,
         scan_rate,
         scan_interval: seconds("MYRIAD_SCAN_INTERVAL_S", defaults.scan_interval)?,

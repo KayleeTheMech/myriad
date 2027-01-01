@@ -726,7 +726,8 @@ evening 2026-10-30 (lane logs, cited as `log-lane-…`). WO is the work order "#
 
 - **Decision:** a filter is either a quality (`slop`, `useful`) or an information manipulation set named as EU
   DisinfoLab names it (`doppelganger`), block tier like `slop`. No AI-text or slop detector is built or relied on;
-  only human tagging, verdicts and culls put a page on a filter. Two gaps are recorded in `ARCHITECTURE.md`: no
+  only human tagging, verdicts and culls put a page on a filter (amended by D0117: a node operator's classifier may
+  add to label filters the operator names). Two gaps are recorded in `ARCHITECTURE.md`: no
   coordination signal in the vote store, and a re-fetch cannot tell cloaking from a lying peer. A `doppelganger`
   fixture from Meta's MIT indicators is planned, not built.
 - **Why:** detectors are evaded at will, and a false "AI" label on a human author is the harm labels should prevent.
@@ -1514,6 +1515,20 @@ evening 2026-10-30 (lane logs, cited as `log-lane-…`). WO is the work order "#
 - **Status:** provisional (run 2026-12-28). Open: the cross-build is verified by compiling and inspecting the
   ELF, not by running the binaries; the first Pi install is their real test.
 - **Source:** run 2026-12-28, the congress Pi setup.
+
+### D0117 A crawler classifier may label pages; no-follow filters crawl upwards
+
+- **Decision:** `MYRIAD_CLASSIFIER` names one program the crawler feeds every public HTML page (a JSON line each way).
+  Its labels are added, without a vote, to the label filters the filters service names in
+  `MYRIAD_CLASSIFIER_FILTERS` (`POST /classifier/{filter}`, its own token), never to a block filter. A page verdict
+  against an entry removes it from the release. A page of a `MYRIAD_NOFOLLOW_FILTERS` filter, by the classifier or a
+  held release, is indexed, its links are neither queued nor sent to the link graph, and its parent folders are
+  queued instead at its depth. All off by default. `adblock` (MPL-2.0) is allowed for the example classifier only.
+- **Why:** one node's vote never publishes a label (D0055); ad and tracker loading can be read off a page.
+- **Binds:** `crates/crawler/src/crawl/classify.rs`, `urls.rs::parents`, `crates/filters/src/classifier.rs`,
+  `rules.rs::entries`, `plugins/crawler/classifier`, `deny.toml`. Amends D0014.
+- **Status:** provisional (2026-12-31, plan accepted by the maintainer). Open: PQ44.
+- **Source:** the maintainer's request of 2026-12-31.
 
 ## Superseded
 

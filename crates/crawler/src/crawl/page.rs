@@ -11,7 +11,7 @@ use super::activity::InFlight;
 use super::counts::{Counts, RECENT_TITLE_CHARS, scope_status};
 use super::fetch::{Fetched, Validators, extract_page, extract_pdf_page, is_html, wants_page_body};
 use super::revisit::Revisit;
-use super::urls::{domain_key, may_follow};
+use super::urls::{domain_key, may_follow, parents};
 use super::{Crawler, MAX_PAGE_BYTES};
 use crate::extract;
 use crate::net::Scope;
@@ -21,6 +21,8 @@ pub(super) struct Crawled {
     pub(super) url: Url,
     pub(super) ingested: bool,
     pub(super) links: Vec<Url>,
+    /// `links` are the page's parent folders, queued at its own depth rather than one below.
+    pub(super) parents: bool,
 }
 
 impl Crawler {
@@ -229,13 +231,14 @@ impl Crawler {
                 url,
                 ingested: false,
                 links: Vec::new(),
+                parents: false,
             };
         }
         let validators = Validators::of(&fetched.headers);
         // `_slot` lives to the end, so the next PDF waits until this one is indexed.
-        let (mut page, cut, _slot) = if let Some(slot) = slot {
+        let (mut page, cut, html, _slot) = if let Some(slot) = slot {
             match extract_pdf_page(&url, fetched, slot, self.config.pdf_timeout).await {
-                Ok((page, slot)) => (page, false, Some(slot)),
+                Ok((page, slot)) => (page, false, None, Some(slot)),
                 Err(reason) => {
                     // A scan, a broken or hostile file: counted with the other bodies that gave no page.
                     tracing::debug!(%url, "PDF skipped: {reason}");
@@ -244,24 +247,45 @@ impl Crawler {
                         url,
                         ingested: false,
                         links: Vec::new(),
+                        parents: false,
                     };
                 }
             }
         } else {
-            let (page, cut) = extract_page(&url, fetched, self.config.max_nesting.get()).await;
-            (page, cut, None)
+            let (page, cut, html) =
+                extract_page(&url, fetched, self.config.max_nesting.get()).await;
+            (page, cut, Some(html), None)
         };
         if cut {
             tracing::debug!(%url, "nested deeper than MYRIAD_MAX_NESTING: rest of the page cut off");
         }
-        let links = if page.directives.nofollow {
+        let public = scope == Scope::Public;
+        let wanted = self.wants(&page);
+        // Public pages only: nothing of a private page leaves the private side.
+        let labels = match &html {
+            Some(html) if public && wanted && self.blocked(&url).is_none() => {
+                self.classify(&url, html).await
+            }
+            _ => Vec::new(),
+        };
+        let no_follow = public
+            && (labels
+                .iter()
+                .any(|label| self.config.nofollow_filters.contains(label))
+                || self.nofollow_listed(&url));
+        let links = if no_follow {
+            // The index's link graph does not take them either.
+            page.out_links.clear();
+            parents(&url)
+        } else if page.directives.nofollow {
             Vec::new()
         } else {
             std::mem::take(&mut page.links)
         };
         let title: String = page.title.chars().take(RECENT_TITLE_CHARS).collect();
-        let ingested = self.wants(&page) && self.ingest(&url, page, scope, false, validators).await;
+        let ingested = wanted && self.ingest(&url, page, scope, false, validators).await;
         if ingested {
+            self.send_labels(&url, &labels).await;
             let mut counts = self.counts.lock().unwrap();
             let host = url.host_str().unwrap_or_default().to_owned();
             scope_status(&mut counts.status, scope)
@@ -275,6 +299,7 @@ impl Crawler {
             url,
             ingested,
             links,
+            parents: no_follow,
         }
     }
 

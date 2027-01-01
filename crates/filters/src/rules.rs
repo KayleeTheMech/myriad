@@ -391,8 +391,9 @@ pub fn release_names(filters: &[FilterState], with_retired: bool) -> Vec<(String
     names
 }
 
-/// What release `name` holds, by id with its source: `reference`, `verdict` or `cull`. The
-/// reference wins over the others. `None` for an unknown release.
+/// What release `name` holds, by id with its source: `reference`, `verdict`, `cull` or
+/// `classifier`. The reference wins over the others, and a verdict against an id removes the
+/// classifier's entry. `None` for an unknown release.
 pub fn entries(
     filters: &[FilterState],
     name: &str,
@@ -413,6 +414,11 @@ pub fn entries(
     }
     let filter = filters.iter().find(|filter| filter.name == name)?;
     let mut entries = BTreeMap::new();
+    if filter.tier == Tier::Label {
+        for id in &filter.classified {
+            entries.insert(id.clone(), "classifier");
+        }
+    }
     if filter.name == SLOP {
         for domain in culled {
             entries.insert(domain.clone(), "cull");
@@ -421,6 +427,8 @@ pub fn entries(
     for (id, verdict) in &filter.verdicts {
         if verdict.direction == Belongs {
             entries.insert(id.clone(), "verdict");
+        } else {
+            entries.remove(id);
         }
     }
     for id in filter.reference.iter().flatten() {

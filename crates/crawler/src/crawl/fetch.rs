@@ -431,7 +431,7 @@ pub(super) async fn extract_page(
     url: &Url,
     fetched: Fetched,
     max_nesting: usize,
-) -> (extract::Page, bool) {
+) -> (extract::Page, bool, String) {
     let x_robots_tag: Vec<String> = fetched
         .headers
         .get_all("x-robots-tag")
@@ -445,7 +445,8 @@ pub(super) async fn extract_page(
         if crate::net::test_seam::panics_on(&url) {
             panic!("test seam panic for {url}");
         }
-        extract::extract(&html, &url, &x_robots_tag, max_nesting)
+        let (page, cut) = extract::extract(&html, &url, &x_robots_tag, max_nesting);
+        (page, cut, html)
     })
     .await;
     match parsed {

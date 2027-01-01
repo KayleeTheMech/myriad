@@ -93,6 +93,13 @@ pub struct Config {
     /// Waits before each retry of a bare host seed that nothing answered; no variable, so tests
     /// can shorten them.
     pub seed_retry_delays: Vec<Duration>,
+    /// `MYRIAD_CLASSIFIER`: a program that labels public HTML pages (`classify`).
+    pub classifier: Option<PathBuf>,
+    /// `MYRIAD_FILTERS_MAINTAINER_URL` and `MYRIAD_CLASSIFIER_TOKEN_FILE`: where the labels go.
+    pub label_sink: Option<(String, PathBuf)>,
+    /// `MYRIAD_NOFOLLOW_FILTERS`: a page of one of these filters has only its parent folders
+    /// queued instead of its links.
+    pub nofollow_filters: Vec<String>,
     /// Time between two writes of a crawl's saved state (`crawl-state-*.json` in `data_dir`);
     /// no variable, so tests can shorten it.
     pub state_save_interval: Duration,
@@ -146,6 +153,9 @@ impl Default for Config {
             max_volunteered: NonZeroUsize::new(10_000).expect("not zero"),
             shared_seeds: Vec::new(),
             share_max_index_pages: None,
+            classifier: None,
+            label_sink: None,
+            nofollow_filters: Vec::new(),
             seed_retry_delays: super::host_seed::RETRY_DELAYS.to_vec(),
             state_save_interval: super::state::SAVE_INTERVAL,
             max_saved_fetched: super::state::MAX_SAVED_FETCHED,

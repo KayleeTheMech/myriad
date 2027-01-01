@@ -126,6 +126,9 @@ crates/web       search UI          :8080  (search, tagging, pending, account, s
                                            community warnings, login, Labels panel, adopt.rs: taking over a block filter); assets.rs embeds
                                            static/{css,js,vendor} and sets the Content-Security-Policy; templates/
                                            grouped by page area)
+plugins/         programs a service runs, as plugins/<service>/ with a README for the protocol; crawler/classifier:
+                 the example `MYRIAD_CLASSIFIER` crate (filter lists as uBlock Origin reads them); gateway-node/: the
+                 search source scripts
 crates/testbed   mock web servers, Wikipedia sampler, container tests; shinigami_id.rs: the extension's id rules;
                  tests/semantic_quality/: the static-embedding search comparison (make search-quality SEMANTIC=1)
 systemd/         units, sysusers.conf and the engine wrapper `make install` copies (Linux, no containers)

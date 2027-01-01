@@ -41,8 +41,8 @@ COPY --from=builder /out/${SERVICE} /usr/local/bin/${SERVICE}
 COPY --from=builder /out/etc/ /etc/myriad/
 # Gateway plugins are Python scripts; only the gateway-node image needs them. Keep the copy
 # inert for every other service's image.
-COPY examples/gateway-plugins/ /tmp/gateway-plugins/
-RUN if [ "$SERVICE" = "gateway-node" ]; then mkdir -p /usr/local/lib/myriad/plugins && cp /tmp/gateway-plugins/*.py /usr/local/lib/myriad/plugins/; fi && rm -rf /tmp/gateway-plugins
+COPY plugins/gateway-node/ /tmp/plugins/
+RUN if [ "$SERVICE" = "gateway-node" ]; then mkdir -p /usr/local/lib/myriad/plugins && cp /tmp/plugins/*.py /usr/local/lib/myriad/plugins/; fi && rm -rf /tmp/plugins
 # ENTRYPOINT cannot expand build args, so a fixed name points at the service binary.
 RUN ln -s "/usr/local/bin/${SERVICE}" /usr/local/bin/myriad-service
 USER myriad

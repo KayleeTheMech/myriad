@@ -9,7 +9,7 @@ use axum::{
 };
 
 use crate::state::Filters;
-use crate::{community, handover, maintainer, release, status, tags};
+use crate::{classifier, community, handover, maintainer, release, status, tags};
 
 /// Serves port 29175 on `listener`, open to the internet: at most `connections_per_address`
 /// connections per address (the cap stops one client from holding all of the listener's 512, as
@@ -42,7 +42,18 @@ pub fn public_router(filters: Arc<Filters>) -> Router {
 /// `$MYRIAD_DATA_DIR/maintainer.token`, since other nodes' engines can reach this port in compose.
 /// Bodies keep axum's 2 MiB default and are read only after the token check, so reference sets
 /// of that size fit and a client without the token cannot make the service buffer one.
+/// `POST /classifier/{filter}` takes the classifier's token instead.
 pub fn maintainer_router(filters: Arc<Filters>) -> Router {
+    let classifier = common::limits::limit_body(
+        Router::new()
+            .route("/classifier/{filter}", post(classifier::add))
+            .route_layer(middleware::from_fn_with_state(
+                filters.clone(),
+                classifier::authorize,
+            ))
+            .with_state(filters.clone()),
+        classifier::MAX_BODY_BYTES,
+    );
     Router::new()
         .route(
             "/filters/{filter}/reference",
@@ -76,6 +87,7 @@ pub fn maintainer_router(filters: Arc<Filters>) -> Router {
         // Added after the layer, so it needs no token.
         .route("/health", get(status::health))
         .with_state(filters)
+        .merge(classifier)
 }
 
 #[cfg(test)]

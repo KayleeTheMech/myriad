@@ -27,7 +27,7 @@ const SINGLE_DOCS: &[&str] = &[
 ];
 
 const PATH_PREFIXES: &[&str] = &[
-    "crates/", "config/", "compose/", "docs/", "systemd/", "docker/",
+    "crates/", "plugins/", "config/", "compose/", "docs/", "systemd/", "docker/",
 ];
 
 fn root() -> PathBuf {
@@ -108,11 +108,13 @@ fn every_variable_the_docs_name_is_used() {
     let root = root();
     let mut corpus = String::new();
     let mut files = Vec::new();
-    files_under(
-        &root.join("crates"),
-        &|p| p.extension().is_some_and(|e| e == "rs"),
-        &mut files,
-    );
+    for dir in ["crates", "plugins"] {
+        files_under(
+            &root.join(dir),
+            &|p| p.extension().is_some_and(|e| e == "rs"),
+            &mut files,
+        );
+    }
     files_under(&root.join("config"), &|_| true, &mut files);
     files_under(&root.join("compose"), &|_| true, &mut files);
     files.push(root.join("docker-compose.yml"));
@@ -267,11 +269,13 @@ fn every_decision_id_cited_is_a_heading_in_decisions_md() {
     );
 
     let mut files = Vec::new();
-    files_under(
-        &root.join("crates"),
-        &|p| p.extension().is_some_and(|e| e == "rs"),
-        &mut files,
-    );
+    for dir in ["crates", "plugins"] {
+        files_under(
+            &root.join(dir),
+            &|p| p.extension().is_some_and(|e| e == "rs"),
+            &mut files,
+        );
+    }
     for doc in ["ARCHITECTURE.md", "ONBOARDING.md", "CLAUDE.md"] {
         files.push(root.join(doc));
     }
@@ -332,19 +336,21 @@ fn variables_in(text: &str) -> Vec<String> {
 fn every_variable_the_code_reads_is_documented() {
     let root = root();
     let mut files = Vec::new();
-    files_under(
-        &root.join("crates"),
-        &|p| {
-            let path = p.to_string_lossy();
-            let name = p.file_name().unwrap().to_string_lossy();
-            p.extension().is_some_and(|e| e == "rs")
-                && path.contains("/src/")
-                && !path.contains("/tests/")
-                && name != "tests.rs"
-                && name != "testutil.rs"
-        },
-        &mut files,
-    );
+    for dir in ["crates", "plugins"] {
+        files_under(
+            &root.join(dir),
+            &|p| {
+                let path = p.to_string_lossy();
+                let name = p.file_name().unwrap().to_string_lossy();
+                p.extension().is_some_and(|e| e == "rs")
+                    && path.contains("/src/")
+                    && !path.contains("/tests/")
+                    && name != "tests.rs"
+                    && name != "testutil.rs"
+            },
+            &mut files,
+        );
+    }
     assert!(files.len() > 50, "sources not found");
 
     let mut read = std::collections::BTreeMap::new();

@@ -7,7 +7,7 @@ use std::sync::Arc;
 use axum::{
     Json,
     extract::{Path, Request, State},
-    http::{StatusCode, header},
+    http::{HeaderMap, StatusCode, header},
     middleware::Next,
     response::{IntoResponse, Response},
 };
@@ -40,7 +40,7 @@ pub fn load_or_create_token(path: &std::path::Path) -> Result<[u8; 32], String> 
             let token = text.trim().to_owned();
             if token.chars().count() < 32 {
                 return Err(format!(
-                    "{}: the maintainer token needs at least 32 characters",
+                    "{}: the token needs at least 32 characters",
                     path.display()
                 ));
             }
@@ -59,28 +59,32 @@ pub fn load_or_create_token(path: &std::path::Path) -> Result<[u8; 32], String> 
     Ok(Sha256::digest(token.as_bytes()).into())
 }
 
-/// Answers 401 unless the request carries `Authorization: Bearer <maintainer token>`. Digests
-/// are compared with a fold over every byte, so the time taken says nothing about the token.
-pub async fn authorize(
-    State(filters): State<Arc<Filters>>,
-    request: Request,
-    next: Next,
-) -> Response {
-    let presented = request
-        .headers()
+/// Whether the request carries `Authorization: Bearer <token>` for the token with digest
+/// `expected`. Digests are compared with a fold over every byte, so the time taken says nothing
+/// about the token.
+pub(crate) fn bears(headers: &HeaderMap, expected: &[u8; 32]) -> bool {
+    let presented = headers
         .get(header::AUTHORIZATION)
         .map(|value| value.as_bytes())
         // The scheme name is case-insensitive (RFC 9110).
         .filter(|value| value.len() > 7 && value[..7].eq_ignore_ascii_case(b"bearer "))
         .map(|value| Sha256::digest(value[7..].trim_ascii()));
-    let matches = presented.is_some_and(|digest| {
+    presented.is_some_and(|digest| {
         digest
             .iter()
-            .zip(filters.maintainer_token.iter())
+            .zip(expected)
             .fold(0u8, |diff, (a, b)| diff | (a ^ b))
             == 0
-    });
-    if !matches {
+    })
+}
+
+/// Answers 401 unless the request carries the maintainer token.
+pub async fn authorize(
+    State(filters): State<Arc<Filters>>,
+    request: Request,
+    next: Next,
+) -> Response {
+    if !bears(request.headers(), &filters.maintainer_token) {
         return (
             StatusCode::UNAUTHORIZED,
             [(header::WWW_AUTHENTICATE, "Bearer")],

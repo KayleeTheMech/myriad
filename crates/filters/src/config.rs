@@ -73,6 +73,9 @@ pub struct Config {
     /// filter go there (`PUT /own-filters`, D0045), so it holds this node's filters exactly. Unset,
     /// the index tests their pages against the filters.
     pub index_url: Option<String>,
+    /// `MYRIAD_CLASSIFIER_FILTERS`: label filters the node's crawler classifier may add pages to
+    /// without a vote (`POST /classifier/{filter}`). Empty, the default, turns the route off.
+    pub classifier_filters: Vec<String>,
 }
 
 /// One entry of the `MYRIAD_FILTERS_META` file (D0056).
@@ -126,7 +129,20 @@ impl Config {
         let (per_second, burst) = v.rate("MYRIAD_TAG_RATE_PER_IP", "2,20")?;
         let (root_poll, holder_silence) = community::timing(&v)?;
         let (trusted_proxies, client_policy) = limits::proxy_settings(&v)?;
+        let classifier_filters: Vec<String> = v
+            .optional("MYRIAD_CLASSIFIER_FILTERS")
+            .unwrap_or_default()
+            .split(',')
+            .map(|name| name.trim().to_owned())
+            .filter(|name| !name.is_empty())
+            .collect();
+        if let Some(name) = classifier_filters.iter().find(|n| !valid_filter_name(n)) {
+            return Err(format!(
+                "MYRIAD_CLASSIFIER_FILTERS: {name:?}: not a filter name"
+            ));
+        }
         Ok(Config {
+            classifier_filters,
             root,
             revocations_url,
             root_poll,

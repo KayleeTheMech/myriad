@@ -1,0 +1,17 @@
+[package]
+name = "classifier"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+# Brave's matcher for Adblock Plus and uBlock Origin filter syntax (MPL-2.0, D0117).
+adblock = "0.14"
+scraper.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+url.workspace = true
+
+[lints]
+workspace = true

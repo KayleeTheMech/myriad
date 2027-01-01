@@ -55,6 +55,3 @@ if __name__ == "__main__":
     except Exception as e:
         sys.stderr.write(str(e) + "\n")
         sys.exit(1)
-PY
-chmod +x examples/gateway-plugins/pubmed.py
-echo '{"query":"cancer"}' | python3 examples/gateway-plugins/pubmed.py | head -c 300

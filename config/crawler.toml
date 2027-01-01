@@ -25,6 +25,19 @@ filter_wait_secs = 60
 # Size cap of one label tier's files, as the engine checks them.
 label_tier_max_bytes = 2000000
 
+# Classifier and no-follow (D0117)
+
+# A program that labels public HTML pages: started once, one JSON line {"url","html"} on stdin per
+# page, one line {"labels":[...]} back on stdout. Unset, no classifier.
+# classifier = "/usr/local/lib/myriad/classifier"
+# The filters service's maintainer port, where labels go, and the file holding its classifier
+# token; set both or neither.
+# filters_maintainer_url = "http://localhost:29176"
+# classifier_token_file = "/var/lib/myriad/filters/classifier.token"
+# Filters whose pages have no links followed, only their parent folders: by the classifier's label
+# or by a release the engine holds (needs engine_url).
+# nofollow_filters = ["ads", "tracking"]
+
 # What to crawl
 
 # Public seeds; the public crawl follows links from them. Unset, there is no public crawl.

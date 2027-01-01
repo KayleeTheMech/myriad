@@ -278,7 +278,13 @@ impl Crawler {
                 fetched.record(id, at);
             }
             ingested += usize::from(page.ingested);
-            if self.config.max_depth.is_some_and(|max| depth >= max) {
+            // Parent folders stay at the page's depth; with a depth of 0 only seeds are fetched.
+            let step = u32::from(!page.parents);
+            if self
+                .config
+                .max_depth
+                .is_some_and(|max| depth + step > max || max == 0)
+            {
                 continue;
             }
             // A redirect to another domain is a hop too.
@@ -303,7 +309,7 @@ impl Crawler {
                 let link_domain = domain_key(link.host_str().unwrap_or_default());
                 let link_hops = hops.saturating_add(u32::from(link_domain != domain));
                 if self.config.max_site_hops.is_none_or(|max| link_hops <= max) {
-                    frontier.push_hopped(link, depth + 1, &link_domain, link_hops);
+                    frontier.push_hopped(link, depth + step, &link_domain, link_hops);
                 }
             }
         }

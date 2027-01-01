@@ -4,6 +4,7 @@
 
 mod activity;
 mod blocks;
+mod classify;
 mod config;
 mod counts;
 mod fetch;
@@ -99,6 +100,10 @@ pub struct Crawler {
     blocks: RwLock<Arc<HashMap<String, Arc<Bloom>>>>,
     /// The engine's `useful` label release, whose domains' links are fetched first.
     useful: RwLock<Option<Arc<Bloom>>>,
+    /// The releases of `MYRIAD_NOFOLLOW_FILTERS` the engine holds.
+    nofollow: RwLock<Vec<Arc<Bloom>>>,
+    /// The running classifier program; its lock gives it one page at a time.
+    classifier: tokio::sync::Mutex<Option<classify::Running>>,
     slop: Mutex<Slop>,
     /// Wakes `sync_index` when `slop` has something for the index.
     sync: Notify,
@@ -166,6 +171,8 @@ impl Crawler {
             activity: Activity::default(),
             blocks: RwLock::default(),
             useful: RwLock::default(),
+            nofollow: RwLock::default(),
+            classifier: tokio::sync::Mutex::default(),
             slop: Mutex::new(Slop::new(config.max_seen_links.get())),
             sync: Notify::new(),
             found: Mutex::default(),

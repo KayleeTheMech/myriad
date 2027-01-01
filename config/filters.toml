@@ -12,6 +12,9 @@ bind = "0.0.0.0:29175"
 maintainer_bind = "127.0.0.1:29176"
 # The filters as "name tier" entries, tier block or label; they seed an empty store only.
 filters = ["slop block", "useful label", "transphobic label", "trans-friendly label"]
+# Label filters the node's crawler classifier may add pages to without a vote, through
+# POST /classifier/{filter} with the token in data_dir/classifier.token (D0117). Unset, the route refuses.
+# classifier_filters = ["ads", "tracking"]
 # A JSON file of the filters' titles, descriptions, criteria and tones for GET /filters, an array
 # of {name, title, description, criteria, tone}; unset, the index names the filters and uses only.
 # filters_meta = "/etc/myriad/filters-meta.json"

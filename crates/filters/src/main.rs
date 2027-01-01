@@ -5,6 +5,7 @@
 //! `MYRIAD_MAINTAINER_BIND` (29176, bearer token): reference sets, tagger trust, bans, review,
 //! re-opening and release on demand.
 
+mod classifier;
 mod community;
 mod config;
 mod evidence;

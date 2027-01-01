@@ -87,6 +87,8 @@ pub struct FilterState {
     /// Vetoed `domain:` culls the maintainer accepted (culled despite the veto) or dismissed
     /// (out of the review queue); each lasts while the domain meets the cull rule.
     pub culls: Culls,
+    /// Page ids the node's crawler classifier added without a vote; a verdict against one wins.
+    pub classified: BTreeSet<String>,
     /// Counted votes per tagger, domain and tag day, for days from yesterday on; memory only,
     /// so no file links a tagger to domains.
     pub caps: HashMap<(TaggerRef, String, u32), u32>,
@@ -232,6 +234,7 @@ impl FilterState {
             high: refs(&taggers.high)?,
             banned: refs(&taggers.banned)?,
             culls: read_json(&dir.join("culls.json"))?.unwrap_or_default(),
+            classified: read_json(&dir.join("classified.json"))?.unwrap_or_default(),
             caps: HashMap::new(),
             cap_day: 0,
             dirty: false,
@@ -281,6 +284,9 @@ impl FilterState {
         ];
         if let Some(reference) = &self.reference {
             files.push((dir.join("reference.json"), json(reference)));
+        }
+        if !self.classified.is_empty() {
+            files.push((dir.join("classified.json"), json(&self.classified)));
         }
         files
     }

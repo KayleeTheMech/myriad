@@ -229,7 +229,7 @@ The generated test web, Wikipedia samples and `intranet.test`. Testbed only.
 A thin peer that bridges outside search sources into the federation. It is not part of a node's install.
 - Serves `/federation/search`, `/federation/info` and `/health`; a node uses it by adding it to its peers.
 - A search runs every enabled plugin of its register (`config/gateway-curated.toml` or `gateway-open.toml`) as a
-  subprocess that reads the query as JSON and prints results as JSON (`examples/gateway-plugins/`).
+  subprocess that reads the query as JSON and prints results as JSON (`plugins/gateway-node/`).
 - Each plugin has a timeout and a rate limit, and the whole plugin phase has a hard limit; late plugins are left out.
 - The query text leaves the federation: every outside source a plugin asks sees it.
 

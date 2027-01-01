@@ -9,6 +9,7 @@ members = [
     "crates/testbed",
     "crates/filters",
     "crates/gateway-node",
+    "plugins/crawler/classifier",
 ]
 
 [workspace.package]

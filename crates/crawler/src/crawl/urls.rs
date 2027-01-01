@@ -49,6 +49,26 @@ pub(super) fn may_follow(
         && stays_in_scope(next, scope, seed_hosts)
 }
 
+/// The folders above `url`, nearest first, up to its host's root, without query or fragment:
+/// what is crawled instead of a page's links when its links are not followed.
+pub(super) fn parents(url: &Url) -> Vec<Url> {
+    let mut parent = url.clone();
+    parent.set_query(None);
+    parent.set_fragment(None);
+    let mut parents = Vec::new();
+    // A root with a query has the plain root above it.
+    if parent.path() == "/" && url.query().is_some() {
+        parents.push(parent.clone());
+    }
+    while parent.path() != "/" {
+        let path = parent.path().trim_end_matches('/');
+        let above = path[..path.rfind('/').map_or(0, |at| at + 1)].to_owned();
+        parent.set_path(&above);
+        parents.push(parent.clone());
+    }
+    parents
+}
+
 /// The registrable domain the domain limit counts by; hosts without one count alone.
 pub(super) fn domain_key(host: &str) -> String {
     common::domain_id(host).unwrap_or_else(|_| host.to_owned())

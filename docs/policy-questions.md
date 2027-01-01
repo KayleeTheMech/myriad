@@ -727,3 +727,17 @@ Sources are EU DisinfoLab as read on 2026-10-26 (D0014 lists the pages) unless n
   3. A minimum count of blocked pages instead of a share.
 - **Recommendation:** none yet; measure how many favored pages sit on hosts with a share below 0.1 in the demo.
 - **Interacts with:** PQ37, D0043, D0044.
+
+## PQ44 What a classifier's label may claim
+
+- **Raised by** D0117 (2026-12-31).
+- **Today:** a node whose operator names a label filter in `MYRIAD_CLASSIFIER_FILTERS` publishes the classifier's
+  pages in it without a vote. A subscriber sees the filter's badge and cannot tell such an entry from a voted one.
+- **Question:** what does a subscriber learn about how an entry got there, and may automated entries share a filter
+  with voted ones?
+- **Options:**
+  1. As built: any named label filter, origin not shown.
+  2. Automated entries only in filters marked as automated in their signed metadata, which the badge shows.
+  3. Entries stay on the node; only votes publish.
+- **Recommendation:** 2.
+- **Interacts with:** D0007, D0014, D0055, D0117.

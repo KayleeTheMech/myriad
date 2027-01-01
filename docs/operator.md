@@ -1886,6 +1886,30 @@ curl -s -H @"$H" -H "$J" -X PUT $M/filters/useful/reference -d '{"ids":["domain:
 rm -f "$H"
 ```
 
+## Classifier and no-follow filters — unit and crawl tests only; not run on a node
+
+A program can label every public HTML page the crawler fetches, and pages of chosen filters can be crawled upwards
+instead of along their links (D0117). All of it is off by default.
+
+| Variable | Key | Meaning |
+|---|---|---|
+| `MYRIAD_CLASSIFIER` (crawler) | `classifier` | path of the program. Started once; one line `{"url","html"}` on stdin per page, one line `{"labels":[…]}` expected on stdout within 30 s, else it is killed, the page stays unlabelled and the next page starts it again. Private pages and PDFs are never sent. Pages wait for it one at a time |
+| `MYRIAD_FILTERS_MAINTAINER_URL` (crawler) | `filters_maintainer_url` | the filters service's maintainer port, such as `http://localhost:29176`; set together with the next one |
+| `MYRIAD_CLASSIFIER_TOKEN_FILE` (crawler) | `classifier_token_file` | the file holding the filters service's `classifier.token`; it opens the label route only |
+| `MYRIAD_NOFOLLOW_FILTERS` (crawler) | `nofollow_filters` | filter names. A page the classifier gives one of these labels, or that a release the engine holds lists (subscribe to the filter; needs `MYRIAD_ENGINE_URL`), is indexed, and only its parent folders are queued: `/a/b/` gives `/a/` and `/`, on the same host, query dropped |
+| `MYRIAD_CLASSIFIER_FILTERS` (filters) | `classifier_filters` | label filters the classifier may add to without a vote. The filters must exist (create them on the dashboard); their entries go out with the next release. A "does not belong" verdict on a page removes it. At most 100,000 pages per filter |
+
+On a site that loads ads everywhere the root is flagged too, so little beyond the parents of the seeds is crawled.
+
+**The example classifier** (`plugins/crawler/classifier`, `cargo build --release -p classifier`) labels a page whose HTML
+loads a script, image, frame or stylesheet that a uBlock Origin or Adblock Plus list blocks.
+`MYRIAD_CLASSIFIER_LISTS=ads=/path/easylist.txt,tracking=/path/easyprivacy.txt` in the crawler's environment names
+label and list; download the lists yourself. It does not see what scripts request at run time, such as ads loaded
+after consent. No image, `make install` or release carries it: build it and put it where the crawler can run it.
+
+To stop publishing what a classifier added, take the filter out of `MYRIAD_CLASSIFIER_FILTERS` (nothing more is
+added) and retire it on the dashboard; there is no route that removes its entries in bulk.
+
 ## Slop counts and the index's data directory
 
 The crawler counts blocked and ingested public pages per host and sends the counts of the hosts it touched to the
@@ -1953,7 +1977,7 @@ count per field, so a recrawl counts no page twice. So the penalty survives a re
 The gateway node (`crates/gateway-node`, compose's `gateway-curated-1`) bridges outside search sources into the
 federation: a query it receives also goes to every plugin its register lists (`config/gateway-curated.toml` or
 `config/gateway-open.toml`, each plugin a command that answers with results JSON, the scripts in
-`examples/gateway-plugins/`), and the answers are merged into its own. Built and started as an example
+`plugins/gateway-node/`), and the answers are merged into its own. Built and started as an example
 (`make build SERVICE=gateway-node`), not one of the five services a node installs.
 
 | Variable | Key | Meaning |

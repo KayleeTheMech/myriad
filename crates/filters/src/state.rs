@@ -28,6 +28,9 @@ pub struct Filters {
     pub public_key: String,
     /// SHA-256 of the maintainer API's bearer token; the token itself is not kept.
     pub maintainer_token: [u8; 32],
+    /// SHA-256 of the classifier's token, which opens `POST /classifier/{filter}` and nothing
+    /// else; `None` without `MYRIAD_CLASSIFIER_FILTERS`.
+    pub classifier_token: Option<[u8; 32]>,
     /// Filter secrets by filter; never leave the service.
     pub secrets: RwLock<HashMap<String, [u8; 32]>>,
     pub clock: Clock,
@@ -63,6 +66,9 @@ impl Filters {
             .map_err(|err| format!("{}: {err}", data_dir.display()))?;
         let maintainer_token =
             maintainer::load_or_create_token(&data_dir.join("maintainer.token"))?;
+        let classifier_token = (!config.classifier_filters.is_empty())
+            .then(|| maintainer::load_or_create_token(&data_dir.join("classifier.token")))
+            .transpose()?;
         let key = signing::load_or_create(&data_dir.join("filters.key"))?;
         let revoked = community::Revoked::load(data_dir)?;
         let (register, changed) = load_or_seed_register(&config)?;
@@ -82,6 +88,7 @@ impl Filters {
             public_key: signing::encode_key(&key.verifying_key()),
             per_ip: RateLimiter::keyed(config.rate_per_ip),
             maintainer_token,
+            classifier_token,
             config,
             key,
             secrets: RwLock::new(secrets),

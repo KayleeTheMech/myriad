@@ -189,7 +189,7 @@ impl Crawler {
             return VerifyOutcome::Unverifiable;
         }
         let validators = Validators::of(&fetched.headers);
-        let (page, cut) = extract_page(url, fetched, self.config.max_nesting.get()).await;
+        let (page, cut, _) = extract_page(url, fetched, self.config.max_nesting.get()).await;
         if cut {
             // No URL: it is a peer's result for the user's query.
             tracing::debug!("verified page nested deeper than MYRIAD_MAX_NESTING: rest cut off");

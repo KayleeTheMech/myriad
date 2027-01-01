@@ -38,7 +38,7 @@ endef
 
 # One line per image of $(1) (names as in BUILD_SERVICES) built from another commit than HEAD, or,
 # for an image without the revision label (built before it existed), created before the newest file
-# under crates/, Cargo.lock or docker/; never fatal. The image's creation time is written to a
+# under crates/, plugins/, Cargo.lock or docker/; never fatal. The image's creation time is written to a
 # file's modification time (UTC, `touch -t` takes the same form on Linux and macOS) for `find -newer`.
 define warn_stale
 @head=$$(git rev-parse HEAD 2>/dev/null); \
@@ -55,7 +55,7 @@ for s in $(1); do \
 	ref=$$(mktemp); \
 	stamp=$$(echo "$$t" | sed -E 's/^([0-9]{4})-([0-9]{2})-([0-9]{2})[T ]([0-9]{2}):([0-9]{2}):([0-9]{2}).*/\1\2\3\4\5.\6/'); \
 	newer=; TZ=UTC touch -t "$$stamp" "$$ref" 2>/dev/null \
-		&& newer=$$(find crates examples Cargo.lock docker -type f -not -path '*/target/*' -newer "$$ref" 2>/dev/null | head -1); \
+		&& newer=$$(find crates plugins Cargo.lock docker -type f -not -path '*/target/*' -newer "$$ref" 2>/dev/null | head -1); \
 	rm -f "$$ref"; \
 	[ -z "$$newer" ] || echo "WARNING: $$img is older than $$newer; make build rebuilds it" >&2; \
 done

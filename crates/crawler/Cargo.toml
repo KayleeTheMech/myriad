@@ -20,8 +20,9 @@ serde_json.workspace = true
 # Only its query grammar: the re-fetch reads a query exactly as the index's parser does.
 tantivy.workspace = true
 texting_robots.workspace = true
-# sync for the robots.txt cache, time for tests; both already enabled through reqwest.
-tokio = { workspace = true, features = ["sync", "time"] }
+# sync for the robots.txt cache, time for tests; both already enabled through reqwest. process
+# and io-util run the classifier program.
+tokio = { workspace = true, features = ["io-util", "process", "sync", "time"] }
 tracing.workspace = true
 url.workspace = true
 whatlang.workspace = true
@@ -30,6 +31,7 @@ whatlang.workspace = true
 common = { workspace = true, features = ["test-support"] }
 proptest.workspace = true
 rcgen.workspace = true
+tempfile.workspace = true
 tokio-rustls.workspace = true
 
 [lints]
