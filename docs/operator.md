@@ -1907,7 +1907,7 @@ On a site that loads ads everywhere the root is flagged too, so little beyond th
 
 **The example classifier** (`plugins/crawler/classifier`, `cargo build --release -p classifier`) labels a page whose HTML
 loads a script, image, frame or stylesheet that a uBlock Origin or Adblock Plus list blocks.
-By default it labels `ads` from EasyList, uBlock filters and Peter Lowe's list, and `tracking` from EasyPrivacy. It
+By default it labels `ads` from EasyList and uBlock filters, and `tracking` from EasyPrivacy. It
 downloads them from their publishers at start, when the cached copy is missing or older than 4 days, into
 `MYRIAD_CLASSIFIER_CACHE_DIR` (unset: `~/.cache/myriad-classifier`; set it where the crawler's user has no writable
 home, as in the containers and the systemd unit). `MYRIAD_CLASSIFIER_LISTS=ads=/path/a.txt,tracking=/path/b.txt` in

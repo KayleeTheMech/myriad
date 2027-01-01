@@ -33,7 +33,7 @@ static RESOURCES: LazyLock<[(Selector, &str, &str); 4]> = LazyLock::new(|| {
 });
 
 /// The default lists as (label, cache file name, address).
-const DEFAULT_LISTS: [(&str, &str, &str); 4] = [
+const DEFAULT_LISTS: [(&str, &str, &str); 3] = [
     (
         "ads",
         "easylist.txt",
@@ -49,11 +49,6 @@ const DEFAULT_LISTS: [(&str, &str, &str); 4] = [
         "ads",
         "ublock-filters.txt",
         "https://ublockorigin.github.io/uAssets/filters/filters.min.txt",
-    ),
-    (
-        "ads",
-        "peter-lowe.txt",
-        "https://pgl.yoyo.org/adservers/serverlist.php?hostformat=adblockplus&showintro=0&mimetype=plaintext",
     ),
 ];
 
