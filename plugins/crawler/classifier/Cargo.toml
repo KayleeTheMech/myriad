@@ -8,6 +8,7 @@ publish.workspace = true
 [dependencies]
 # Brave's matcher for Adblock Plus and uBlock Origin filter syntax (MPL-2.0, D0117).
 adblock = "0.14"
+reqwest = { workspace = true, features = ["blocking"] }
 scraper.workspace = true
 serde.workspace = true
 serde_json.workspace = true
