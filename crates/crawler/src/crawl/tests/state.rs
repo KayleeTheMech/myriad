@@ -357,6 +357,7 @@ fn full_state() -> SavedState {
         domains: vec![("a.test".into(), 5)],
         followed: vec![("a.test".into(), 1)],
         followed_pages: vec!["a.test/".into()],
+        moved: vec![("http://old.test/".into(), "new.test".into())],
         robots: vec![
             SavedRobots {
                 origin: "http://a.test".into(),

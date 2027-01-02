@@ -5,6 +5,7 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use common::Language;
+use url::Url;
 
 use crate::net::{self, Ranges};
 
@@ -100,6 +101,9 @@ pub struct Config {
     pub classifier: Option<PathBuf>,
     /// `MYRIAD_FILTERS_MAINTAINER_URL` and `MYRIAD_CLASSIFIER_TOKEN_FILE`: where the labels go.
     pub label_sink: Option<(String, PathBuf)>,
+    /// `MYRIAD_CONTAINED_SEEDS`: public seeds whose hosts are crawled in full, but whose pages lead
+    /// to no other host.
+    pub contained_seeds: Vec<Url>,
     /// `MYRIAD_NOFOLLOW_FILTERS`: a page of one of these filters has only its parent folders
     /// queued instead of its links.
     pub nofollow_filters: Vec<String>,
@@ -160,6 +164,7 @@ impl Default for Config {
             classifier: None,
             label_sink: None,
             nofollow_filters: Vec::new(),
+            contained_seeds: Vec::new(),
             seed_retry_delays: super::host_seed::RETRY_DELAYS.to_vec(),
             state_save_interval: super::state::SAVE_INTERVAL,
             max_saved_fetched: super::state::MAX_SAVED_FETCHED,

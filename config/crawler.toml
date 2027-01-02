@@ -45,6 +45,8 @@ label_tier_max_bytes = 2000000
 # Private seeds on the operator's own network; that crawl stays on their hosts and goes to the
 # private index.
 # private_seeds = ["http://nas.local/"]
+# Public seeds whose hosts are crawled in full, but whose pages lead to no other host.
+# contained_seeds = ["https://docs.example.org/"]
 # Contact named in the user agent, so a site operator can reach whoever runs the crawl.
 # crawler_contact = "https://example.org/crawler"
 

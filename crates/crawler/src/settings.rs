@@ -38,7 +38,9 @@ pub(crate) struct Startup {
 }
 
 pub(crate) fn startup(var: impl Fn(&str) -> Option<String>) -> Result<Startup, String> {
-    let config = config(&var)?;
+    let mut config = config(&var)?;
+    let name = "MYRIAD_CONTAINED_SEEDS";
+    config.contained_seeds = seed_entries(name, var(name), false)?.0;
     crate::crawl::check_volunteered_file(&config)?;
     let filters = common::subscription::engine_filters(&var)?;
     // The first poll's deadline is an instant (`wait_for_engine`), so the wait must fit the clock.
@@ -227,6 +229,7 @@ pub(crate) fn config(var: impl Fn(&str) -> Option<String>) -> Result<Config, Str
         classifier,
         label_sink,
         nofollow_filters: entries(var("MYRIAD_NOFOLLOW_FILTERS")),
+        contained_seeds: Vec::new(),
         scan_ports,
         scan_rate,
         scan_interval: seconds("MYRIAD_SCAN_INTERVAL_S", defaults.scan_interval)?,

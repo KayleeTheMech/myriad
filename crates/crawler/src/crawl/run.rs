@@ -12,6 +12,7 @@ use common::DroppedLinks;
 
 use super::counts::{scope_status, unix_now};
 use super::frontier::Frontier;
+use super::page::Redirects;
 use super::revisit::Revisits;
 use super::share::{hosts_of, owned_elsewhere};
 use super::state::{Fetched, SavedState};
@@ -55,6 +56,21 @@ impl Crawler {
         let interval = self.revisit_interval(scope);
         let mut frontier = Frontier::new(&self.config, workers);
         frontier.useful = self.useful.read().unwrap().clone();
+        let contained_seeds: HashSet<Url> = match scope {
+            Scope::Public => {
+                let configured = self.config.contained_seeds.iter().cloned();
+                configured.filter_map(crawlable).collect()
+            }
+            Scope::Private => HashSet::new(),
+        };
+        let hosts = contained_seeds.iter().filter_map(|url| url.host_str());
+        frontier.contained = hosts.map(str::to_owned).collect();
+        for (seed, host) in std::mem::take(&mut saved.moved) {
+            if contained_seeds.iter().any(|url| url.as_str() == seed) {
+                frontier.contained.insert(host.clone());
+                frontier.moved.push((seed, host));
+            }
+        }
         let mut fetched = Fetched::new(self.config.max_saved_fetched);
         let mut revisits = Revisits::default();
         self.restore_counts(scope, &saved);
@@ -159,14 +175,25 @@ impl Crawler {
                 let revisit = revisits.pending.remove(url.as_str());
                 let revisiting = revisit.is_some();
                 changed = true;
-                // A redirect into another domain takes a hop, as a link would.
-                let may_hop = self.config.max_site_hops.is_none_or(|max| {
-                    frontier.hops_of(&domain_key(url.host_str().unwrap_or_default())) < max
-                });
+                // A redirect into another domain takes a hop, as a link would; a contained host's
+                // page may redirect off it only if it is the seed itself.
+                let host = url.host_str().unwrap_or_default();
+                let may_hop = self
+                    .config
+                    .max_site_hops
+                    .is_none_or(|max| frontier.hops_of(&domain_key(host)) < max);
+                let redirects =
+                    if frontier.contained.contains(host) && !contained_seeds.contains(&url) {
+                        Redirects::Host
+                    } else if may_hop {
+                        Redirects::Anywhere
+                    } else {
+                        Redirects::Domain
+                    };
                 let followed = frontier.is_followed(&url);
                 let task = tasks.spawn(async move {
                     let crawled = crawler
-                        .crawl_page(page, scope, &seed_hosts, revisit, may_hop, followed)
+                        .crawl_page(page, scope, &seed_hosts, revisit, redirects, followed)
                         .await;
                     (depth, followed, crawled)
                 });
@@ -329,6 +356,15 @@ impl Crawler {
                 fetched.record(id, at);
             }
             ingested += usize::from(page.ingested);
+            let host = page.url.host_str().unwrap_or_default().to_owned();
+            // A contained seed that moved takes the containment to its new host.
+            if let Some(seed) = url.as_ref().filter(|url| contained_seeds.contains(url))
+                && seed.host_str() != Some(host.as_str())
+                && frontier.contained.insert(host.clone())
+            {
+                frontier.moved.push((seed.to_string(), host.clone()));
+            }
+            let contained = frontier.contained.contains(&host);
             // Parent folders stay at the page's depth; with a depth of 0 only seeds are fetched.
             let step = u32::from(!page.parents);
             if self
@@ -352,6 +388,7 @@ impl Crawler {
             for link in page.links.into_iter().filter_map(crawlable) {
                 if link.as_str().len() > MAX_URL_BYTES
                     || !stays_in_scope(&link, scope, &seed_hosts)
+                    || (contained && link.host_str() != Some(host.as_str()))
                     || stopped.contains(link.host_str().unwrap_or_default())
                     || owned_elsewhere(&link, &elsewhere, &seed_hosts)
                 {

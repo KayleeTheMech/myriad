@@ -55,6 +55,9 @@ pub(super) struct SavedState {
     /// Canonical ids of the pages fetched as ones only a submission leads to.
     #[serde(default)]
     pub(super) followed_pages: Vec<String>,
+    /// Contained seeds that redirected to another host, with that host.
+    #[serde(default)]
+    pub(super) moved: Vec<(String, String)>,
     #[serde(default)]
     pub(super) robots: Vec<SavedRobots>,
 }
@@ -534,6 +537,7 @@ impl Crawler {
             domains,
             followed,
             followed_pages: frontier.followed_done.iter().cloned().collect(),
+            moved: frontier.moved.clone(),
             robots: self
                 .robots
                 .lock()

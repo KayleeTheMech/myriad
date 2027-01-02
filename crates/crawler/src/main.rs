@@ -34,6 +34,9 @@ async fn main() -> std::io::Result<()> {
     };
     warn_about(&startup.config);
     let shares = !startup.config.shared_seeds.is_empty();
+    // Contained seeds are public seeds too.
+    let mut seeds = startup.seeds;
+    seeds.extend(startup.config.contained_seeds.iter().cloned());
     let crawler = Arc::new(Crawler::new(&startup.index_url, startup.config));
     // Supervised like the crawls: a follower that ends or panics stops the process, so the
     // restart policy brings the crawler back instead of leaving it deaf to block filters.
@@ -56,13 +59,7 @@ async fn main() -> std::io::Result<()> {
     }
     // Before the crawls, so the host seeds' retry stages are written from their first probe.
     background.spawn(Arc::clone(&crawler).persist_state());
-    let crawls = spawn_crawls(
-        &crawler,
-        startup.seeds,
-        startup.host_seeds,
-        startup.private_seeds,
-    )
-    .await;
+    let crawls = spawn_crawls(&crawler, seeds, startup.host_seeds, startup.private_seeds).await;
     let ended = tokio::select! {
         served = common::serve(router(Arc::clone(&crawler)), &startup.bind) => served,
         failed = crawl_failure(crawls) => Err(failed),

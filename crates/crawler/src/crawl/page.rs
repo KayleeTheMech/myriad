@@ -32,6 +32,15 @@ struct Follow<'a> {
     submitted: bool,
 }
 
+/// How far a page's redirects may lead: anywhere, within its registrable domain (it is at
+/// `MYRIAD_MAX_SITE_HOPS`), or within its host (a contained one).
+#[derive(Clone, Copy, PartialEq)]
+pub(super) enum Redirects {
+    Anywhere,
+    Domain,
+    Host,
+}
+
 impl Crawler {
     /// Fetches one page, following up to `MAX_REDIRECTS` redirects; every hop passes the checks
     /// of a page fetch. `None` if the chain ended without a final response.
@@ -41,15 +50,15 @@ impl Crawler {
     /// again, an error keeps the page and counts as a fetch error). Its redirect hops are new
     /// fetches.
     ///
-    /// Without `may_hop` (the page's domain is at `MYRIAD_MAX_SITE_HOPS`) no redirect leaves the
-    /// page's domain, as no link would: the chain ends there unfetched.
+    /// A redirect beyond `redirects` is not followed, as no link would be: the chain ends there
+    /// unfetched.
     pub(super) async fn crawl_page(
         &self,
         url: Url,
         scope: Scope,
         seed_hosts: &HashSet<String>,
         revisit: Option<Revisit>,
-        may_hop: bool,
+        redirects: Redirects,
         followed: bool,
     ) -> Option<Crawled> {
         let task = InFlight::new(&self.activity);
@@ -90,8 +99,13 @@ impl Crawler {
                 tracing::debug!(%url, %next, "redirect not followed");
                 return None;
             }
-            if !may_hop && domain_key(next.host_str().unwrap_or_default()) != domain {
-                tracing::debug!(%url, %next, "redirect not followed: MYRIAD_MAX_SITE_HOPS");
+            let leaves = match redirects {
+                Redirects::Anywhere => false,
+                Redirects::Domain => domain_key(next.host_str().unwrap_or_default()) != domain,
+                Redirects::Host => next.host_str() != url.host_str(),
+            };
+            if leaves {
+                tracing::debug!(%url, %next, "redirect not followed: site hops or contained host");
                 return None;
             }
             chain.push(next);

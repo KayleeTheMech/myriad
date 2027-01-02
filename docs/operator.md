@@ -716,6 +716,11 @@ make live-demo SEEDS=https://en.wikipedia.org/wiki/Water CONTACT=https://example
   has answered or given up. A host name passes the same address checks as a URL. `MYRIAD_SEEDS` (and the file's
   `seeds`) takes the same entries; `MYRIAD_PRIVATE_SEEDS` takes URLs only. If seeds are given and none is valid,
   the crawler refuses to start and names each entry and why. Volunteered seeds (`POST /seeds`) still take URLs only.
+- **Contained seeds** (`MYRIAD_CONTAINED_SEEDS`, the file's `contained_seeds`; URLs only) index a documentation site
+  or other large collection without growing the crawl from it. Each is a public seed whose host is followed as
+  usual, while no link or redirect from that host leads to another, a subdomain of the same domain included. A seed
+  that itself redirects takes the containment to the new host. Depth and page limits apply as everywhere. A contained
+  seed still makes its domain a seed domain, so other hosts of that domain, found from elsewhere, take no domain hop.
 
 The crawl digs into a site at any depth: no depth limit and no page limit per host or per domain (volunteered domains keep their budget of 500). It leaves the
 seeds' domains by one domain hop (`SITE_HOPS=1`): the seeds' domains and the domains their pages link to, no

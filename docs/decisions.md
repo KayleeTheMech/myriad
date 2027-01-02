@@ -1576,6 +1576,17 @@ evening 2026-10-30 (lane logs, cited as `log-lane-…`). WO is the work order "#
 - **Status:** provisional (2027-01-01).
 - **Source:** the post-congress follow-ups, task 14.
 
+### D0122 Contained seeds lead to no other host
+
+- **Decision:** `contained_seeds` are public seeds whose hosts are crawled as any other, but no link or redirect from
+  them leads to another host. A seed that redirects takes the containment to the new host, kept across restarts. The
+  scope is the host, not the registrable domain.
+- **Why:** documentation sites are to be indexed in full without growing the crawl from them; a domain would take in
+  forums and other subdomains.
+- **Binds:** `crates/crawler/src/crawl/run.rs`, `crates/crawler/src/crawl/frontier.rs`.
+- **Status:** provisional (2027-01-02).
+- **Source:** the maintainer's request after 40C3.
+
 ## Superseded
 
 One line each: old id, what it said, what replaced it.

@@ -18,6 +18,10 @@ pub(super) struct Frontier {
     /// The `useful` filter as of now; a link keeps the place it was queued at.
     pub(super) useful: Option<Arc<Bloom>>,
     pub(super) seen: Seen,
+    /// Hosts whose pages lead to no other host: those of the contained seeds.
+    pub(super) contained: HashSet<String>,
+    /// Each contained seed that redirected to another host, with that host, which is contained too.
+    pub(super) moved: Vec<(String, String)>,
     /// Canonical ids of waiting or running links that only a submitted page leads to, and of the
     /// pages fetched as such. Finding one any other way takes it out (D0118).
     followed: HashSet<String>,
@@ -63,6 +67,8 @@ impl Frontier {
             max_queued,
             useful: None,
             seen: Seen::new(config.max_seen_links.get()),
+            contained: HashSet::new(),
+            moved: Vec::new(),
             followed: HashSet::new(),
             followed_done: HashSet::new(),
             max_followed: config.max_saved_fetched,
